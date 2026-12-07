@@ -1,0 +1,19 @@
+# Local historical archive (kept on disk, excluded from Git repository)
+legacy/
+
+# Local AI runtime state & hooks (if ever tested on self)
+.ai-memory/
+.agents/
+.master-root
+
+# OS, Editor & Temporary files
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.log
+*.tmp
+*.swp
+tmp/
+temp/
+.vscode/
+.idea/
