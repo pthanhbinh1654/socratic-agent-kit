@@ -509,7 +509,7 @@ if ($Action -eq "audit") {
         @{ Name = "AI-API-Key";         Regex = '\b(sk-(proj-|ant-)?[A-Za-z0-9_-]{24,}|AIza[0-9A-Za-z_-]{35})\b' },
         @{ Name = "Hardcoded-Secret";   Regex = '(?i)\b(password|passwd|api_key|apikey|secret_key|private_key|client_secret|access_token)\s*[:=]\s*[''"](?!(your_|changeme|example|placeholder|test|dummy|xxx|\*+|<|\$\{))[^''"\s]{10,}[''"]' }
     )
-    $HardcodePathRegex = '(?i)([a-z]:(\\\\|\\|/)Users(\\\\|\\|/)[a-z0-9_.\- ]+(\\\\|\\|/)|/Users/[a-z0-9_.\-]+/|/home/[a-z0-9_.\-]+/)'
+    $HardcodePathRegex = '(?i)([a-z]:(\\\\|\\|/)Users(\\\\|\\|/)(?!(?:Public|Default|Default User|All Users)(\\\\|\\|/))[a-z0-9_.\- ]+(\\\\|\\|/)|/Users/(?!(?:Shared)/)[a-z0-9_.\-]+/|/home/[a-z0-9_.\-]+/)'
     $UnsafeExecRegex   = '(\beval\s*\(|Invoke-Expression\b|\biex\s+\$|shell\s*=\s*True|\b0\.0\.0\.0\b)'
     $EmptyCatchRegex   = '(\bcatch\s*(\([^)]*\))?\s*\{\s*\}|^\s*except(\s+[^:]+)?:\s*pass\s*$)'
     $WipMarkerRegex    = '\b(TODO|FIXME|HACK|XXX|MOCK_DATA)\b'
@@ -773,7 +773,7 @@ if ($Action -eq "pre-push") {
 
         # 3. Zero-leak secret & personal path scan across tracked text files (never prints matched values!)
         $ppLeakPatterns = @(
-            @{ Name = "PersonalWindowsPath"; Regex = '(?i)[A-Z]:\\Users\\[A-Za-z0-9._-]+\\' }
+            @{ Name = "PersonalWindowsPath"; Regex = '(?i)[A-Z]:\\Users\\(?!(?:Public|Default|Default User|All Users)\\)[A-Za-z0-9._-]+\\' }
             @{ Name = "PrivateKeyHeader";    Regex = '-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----' }
             @{ Name = "GitHubToken";         Regex = '\b(ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}\b' }
             @{ Name = "OpenAIOrApiKey";      Regex = '\bsk-[A-Za-z0-9]{20,}\b' }
