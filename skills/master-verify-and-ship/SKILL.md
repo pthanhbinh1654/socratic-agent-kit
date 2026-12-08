@@ -53,6 +53,7 @@ Chạy sản phẩm thật từ điểm chạm đầu tiên của người dùng
 
 Mở `.ai-memory/04-DOMAIN-RULES.md` và thực thi bằng thật các **Phép thử Phản chứng (Falsification Tests)** cùng các kịch bản khắc nghiệt của riêng đề tài đó:
 - Đưa vào dữ liệu biên, dữ liệu rỗng, dữ liệu hỏng/bị sửa đổi hoặc ký tự dị biệt xem hệ thống có phát hiện và từ chối an toàn không (chặn ngay tại thời điểm chọn/nhập).
+- Kiểm chứng đủ **Ma trận Nghiệp vụ 4 chiều (`[UNI:business-4d-matrix]`)**: *(1) Luồng đúng + `F5` reload*, *(2) Dữ liệu biên / bấm đúp / vòng lặp*, *(3) Chéo quyền giữa các vai trò*, *(4) Đảo chiều trạng thái & thao tác đồng thời*; mọi lỗi phát hiện phải đóng thành regression test vĩnh viễn.
 - Mô phỏng điều kiện môi trường bất lợi đã nhận diện của đề tài (xung đột tài nguyên/cổng, thiếu file cấu hình, thao tác lặp nhanh/hủy giữa chừng, giải phóng sạch tài nguyên không rò rỉ tiến trình hay khoá cứng file).
 - *Khi gặp lỗi khó trên trình duyệt (Network/CORS/Cookie/401, rò rỉ bộ nhớ, tải trang chậm LCP, lỗi A11y):* Kích hoạt **Chrome DevTools MCP** để đo đạc bằng dữ liệu thật thay vì đoán mò.
 
@@ -78,7 +79,7 @@ Xoá bỏ tâm lý *"tự viết tự khen"*:
 1. **Lập bản đồ 100% route từ mã nguồn trước khi mở trình duyệt:** Đọc tệp định tuyến (`router.*`, `routes/`, `pages/`, `app/`) để trích đủ toàn bộ route — bao gồm cả **route ẩn, route nhập URL trực tiếp và trang auth phụ** (cấm chỉ bấm mò các link hiện trên menu).
 2. **Chia Multi-Pass Browser Subagent theo vai trò:** Khi ứng dụng có nhiều trang/nhóm quyền (`>= 8` route), **không dồn vào 1 lượt browser duy nhất** (dễ tràn ngữ cảnh và test lướt). Khởi chạy tuần tự các **Browser Subagent độc lập** theo phân vùng — vd *Pass 1: Public + User/Role thường* → thu báo cáo → *Pass 2: Admin + toàn bộ route trực tiếp/ẩn*.
 3. **Duyệt đệ quy cây tương tác ở chế độ `Audit-Only` (Cấm dừng sửa code giữa chừng):** Trên từng route, bấm thực tế lần lượt `mọi tab → mọi modal/drawer → mọi dropdown/toggle đổi loại → form rỗng/sai/hợp lệ → nút hành động`; đối chiếu song song bộ bẫy trong `core/env/web-ui.md` (z-index `iframe`/toast che menu/modal, `<select>` rớt dòng, mất state khi đổi loại, vỡ font Unicode/PDF, 404/lộ email auth, Console/Network error).
-4. **Tổng hợp bảng lỗi trước khi sửa:** Chờ hoàn tất đủ các Pass rồi xuất bảng tổng hợp toàn bộ lỗi thật theo mức **`P0` (gãy luồng/bảo mật/che khuất không thao tác được) → `P1` (404/mất state/sai chức năng phụ) → `P2` (vỡ bố cục nhỏ/copy UX)** kèm route và bước tái hiện thực tế; sau đó mới chuyển sang sửa dứt điểm và kiểm chứng lại.
+4. **Tổng hợp bảng lỗi trước khi sửa & Vòng lặp theo đợt:** Chờ hoàn tất đủ các Pass rồi xuất bảng tổng hợp toàn bộ lỗi thật theo mức **`P0` → `P1` → `P2`** kèm route và bước tái hiện thực tế; chia nhóm sửa từng đợt và **chạy test đệ quy lại ngay sau mỗi đợt**. Khi Chủ dự án cần báo nhiều lỗi thực địa trong pha UAT, dựng tạm bộ chụp & khoanh đỏ cục bộ ngoài repo (`[UNI:in-web-visual-capture]`) và gỡ sạch ở bước `cleanroom`.
 
 ### Vòng Lặp Khắc Phục & Khung Báo Cáo Chuẩn (<= 20 dòng)
 - Còn lỗi thực tế hoặc điểm gây ức chế UX -> ghi vào `03-VERIFY.md`, sửa tận gốc (tuân thủ **Cầu dao 3-Strike**) và kiểm chứng lại cổng tương ứng.

@@ -56,4 +56,4 @@ Không rập khuôn máy móc quy tắc của dự án cũ sang dự án mới! 
    - **2. Hiện trạng / Điểm nghẽn / Baseline** *(nếu đã có code/tài liệu)*
    - **3. Hợp đồng Phạm vi:** *(Sống còn | Keo nối trải nghiệm | Cấm làm / Cắt bỏ)*
    - **4. Các Quy tắc Đặc thù AI vừa tự đặt ra cho đề tài này (`04-DOMAIN-RULES.md`)**
-   - **5. Lộ trình 2–3 Lát cắt (Slices)** -> Hỏi chốt: *"Bạn đồng ý với Hợp đồng & Bộ quy tắc đề tài này để bắt đầu Slice 1 chứ, hay muốn điều chỉnh điểm nào?"*
+   - **5. Lộ trình 2–3 Lát cắt (Slices) hoặc Kế hoạch theo Version (`v1.0 → v2.0`):** Với dự án cải tổ/mở rộng dài hơi, tách rõ từng Version kèm **Release Gate** (đạt 100% mới sang Version sau), **Non-Goals** (cấm làm ở bản này để chống phình phạm vi) và **Bảng Test Case 4 chiều** trước khi code -> Hỏi chốt: *"Bạn đồng ý với Hợp đồng & Bộ quy tắc đề tài này để bắt đầu Slice 1 chứ, hay muốn điều chỉnh điểm nào?"*
