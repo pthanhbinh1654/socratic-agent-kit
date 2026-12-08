@@ -8,7 +8,9 @@
     Use this utility only when you want to:
       1. -EnableGlobalSkills : Register skills/master-* globally in ~/.agents/skills/ on a machine.
       2. -BuildWebBundle     : Recompile dist/PORTABLE-WEB-MASTER.md after editing core/ files.
-      3. -TargetDir <path>   : Pre-bootstrap a target project directory manually if desired.
+      3. -Evolve             : Pre-flight evolution gate (sync check, line budgets, duplicate slug check,
+                               privacy/secret leak scan, rebuild Web bundle, show clean git diff).
+      4. -TargetDir <path>   : Pre-bootstrap a target project directory manually if desired.
 #>
 [CmdletBinding(SupportsShouldProcess = $true)]
 param(
@@ -28,7 +30,13 @@ param(
     [string]$GlobalSkillsDir = (Join-Path $HOME ".agents\skills"),
 
     [Parameter(Mandatory = $false)]
-    [switch]$BuildWebBundle
+    [switch]$BuildWebBundle,
+
+    [Parameter(Mandatory = $false)]
+    [switch]$Evolve,
+
+    [Parameter(Mandatory = $false)]
+    [switch]$NoPull
 )
 
 Set-StrictMode -Version Latest
@@ -42,6 +50,106 @@ function Write-Utf8NoBom([string]$FilePath, [string]$Text) {
 }
 
 $DidAction = $false
+
+# 0. Evolution Pre-Flight Gate (-Evolve)
+if ($Evolve) {
+    $DidAction = $true
+    $evolveFails = 0
+    $evolveWarns = 0
+    Write-Host "=== SOCRATIC AGENT KIT: EVOLUTION GATE (-Evolve) ===" -ForegroundColor Cyan
+
+    # 0a. Optional Git upstream sync check
+    if (-not $NoPull -and (Test-Path -LiteralPath (Join-Path $MasterRoot ".git"))) {
+        $prevPref = $ErrorActionPreference
+        $ErrorActionPreference = "Continue"
+        try {
+            $dirty = @(git -C $MasterRoot status --porcelain 2>$null)
+            git -C $MasterRoot fetch origin --quiet 2>$null
+            $behind = 0
+            $behindRaw = (git -C $MasterRoot rev-list --count "HEAD..origin/main" 2>$null)
+            if ($behindRaw -match '^\d+$') { $behind = [int]$behindRaw }
+            if ($behind -gt 0 -and $dirty.Count -eq 0) {
+                git -C $MasterRoot pull --ff-only origin main 2>$null | Out-Null
+                Write-Host "[OK] Fast-forwarded $behind commit(s) from origin/main." -ForegroundColor Green
+            } elseif ($behind -gt 0) {
+                Write-Host "[WARN] Local .master is $behind commit(s) behind origin/main with uncommitted edits — rebase/merge before pushing." -ForegroundColor Yellow
+                $evolveWarns++
+            } else {
+                Write-Host "[OK] Git upstream sync check clean (0 commits behind origin/main)." -ForegroundColor Green
+            }
+        } finally {
+            $ErrorActionPreference = $prevPref
+        }
+    }
+
+    # 0b. Line budget checks (Profile <= 50, Global Lessons <= 60 / warn >= 50, Env Packs <= 40)
+    $profilePath = Join-Path $MasterRoot "core\PERSONAL-PROFILE.md"
+    $lessonsPath = Join-Path $MasterRoot "core\GLOBAL-LESSONS.md"
+    $profLines = @(Get-Content -LiteralPath $profilePath -Encoding UTF8).Count
+    $lessLines = @(Get-Content -LiteralPath $lessonsPath -Encoding UTF8).Count
+    if ($profLines -gt 50) { Write-Host "[FAIL] core/PERSONAL-PROFILE.md exceeds cap ($profLines > 50 lines)." -ForegroundColor Red; $evolveFails++ }
+    else { Write-Host "[PASS] core/PERSONAL-PROFILE.md line budget: $profLines/50." -ForegroundColor Green }
+
+    if ($lessLines -gt 60) { Write-Host "[FAIL] core/GLOBAL-LESSONS.md exceeds hard cap ($lessLines > 60 lines) — prune/distill now!" -ForegroundColor Red; $evolveFails++ }
+    elseif ($lessLines -ge 50) { Write-Host "[WARN] core/GLOBAL-LESSONS.md reached distillation threshold ($lessLines/60 lines) — merge overlapping rules or demote stack details to core/env/." -ForegroundColor Yellow; $evolveWarns++ }
+    else { Write-Host "[PASS] core/GLOBAL-LESSONS.md line budget: $lessLines/60." -ForegroundColor Green }
+
+    $envDir = Join-Path $MasterRoot "core\env"
+    if (Test-Path -LiteralPath $envDir -PathType Container) {
+        Get-ChildItem -LiteralPath $envDir -Filter "*.md" -File | ForEach-Object {
+            $eLines = @(Get-Content -LiteralPath $_.FullName -Encoding UTF8).Count
+            if ($eLines -gt 40) { Write-Host "[FAIL] core/env/$($_.Name) exceeds cap ($eLines > 40 lines)." -ForegroundColor Red; $evolveFails++ }
+            else { Write-Host "[PASS] core/env/$($_.Name) line budget: $eLines/40." -ForegroundColor Green }
+        }
+    }
+
+    # 0c. Duplicate semantic slug check in GLOBAL-LESSONS.md
+    $lessText = [System.IO.File]::ReadAllText($lessonsPath, [System.Text.Encoding]::UTF8)
+    $slugMatches = [regex]::Matches($lessText, '\[UNI:[a-z0-9\-]+\]') | ForEach-Object { $_.Value }
+    $dupSlugs = @($slugMatches | Group-Object | Where-Object { $_.Count -gt 1 } | ForEach-Object { $_.Name })
+    if ($dupSlugs.Count -gt 0) {
+        Write-Host "[FAIL] Duplicate lesson slug(s) in GLOBAL-LESSONS.md: $($dupSlugs -join ', ')" -ForegroundColor Red
+        $evolveFails++
+    } else {
+        Write-Host "[PASS] Semantic slugs unique ($($slugMatches.Count) rules, 0 duplicates)." -ForegroundColor Green
+    }
+
+    # 0d. Privacy & Zero-Leak scan across Master OS knowledge files (never print matched values!)
+    $leakPatterns = @(
+        @{ Name = "PersonalWindowsPath"; Regex = '(?i)[A-Z]:\\Users\\[A-Za-z0-9._-]+\\' }
+        @{ Name = "PrivateKeyHeader";    Regex = '-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----' }
+        @{ Name = "GitHubToken";         Regex = '\b(ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}\b' }
+        @{ Name = "OpenAIOrApiKey";      Regex = '\bsk-[A-Za-z0-9]{20,}\b' }
+        @{ Name = "AwsAccessKey";        Regex = '\bAKIA[0-9A-Z]{16}\b' }
+        @{ Name = "DiscordWebhook";      Regex = 'https://discord(app)?\.com/api/webhooks/\d+/[A-Za-z0-9_\-]+' }
+    )
+    $scanTargets = @(
+        Get-ChildItem -LiteralPath (Join-Path $MasterRoot "core") -Filter "*.md" -Recurse -File
+        Get-ChildItem -LiteralPath (Join-Path $MasterRoot "skills") -Filter "*.md" -Recurse -File
+        Get-Item -LiteralPath (Join-Path $MasterRoot "MASTER.md")
+    )
+    $leakCount = 0
+    foreach ($tf in $scanTargets) {
+        $relPath = $tf.FullName.Substring($MasterRoot.Length + 1)
+        $lineNo = 0
+        foreach ($ln in (Get-Content -LiteralPath $tf.FullName -Encoding UTF8)) {
+            $lineNo++
+            foreach ($pat in $leakPatterns) {
+                if ($ln -match $pat.Regex) {
+                    Write-Host "[FAIL] Potential privacy/secret leak ($($pat.Name)) at ${relPath}:$lineNo" -ForegroundColor Red
+                    $leakCount++
+                    $evolveFails++
+                }
+            }
+        }
+    }
+    if ($leakCount -eq 0) {
+        Write-Host "[PASS] Zero-leak privacy/secret scan clean across core/, skills/, MASTER.md." -ForegroundColor Green
+    }
+
+    # 0e. Automatically recompile Portable Web Master bundle
+    $BuildWebBundle = $true
+}
 
 # 1. Global Skills Registration (Machine-wide optional install)
 if ($EnableGlobalSkills) {
@@ -171,6 +279,23 @@ if (-not [string]::IsNullOrWhiteSpace($TargetDir)) {
     }
 }
 
+if ($Evolve) {
+    Write-Host "=== EVOLUTION SUMMARY: $evolveFails FAIL(s), $evolveWarns WARN(s) ===" -ForegroundColor $(if ($evolveFails -gt 0) { "Red" } else { "Cyan" })
+    if (Test-Path -LiteralPath (Join-Path $MasterRoot ".git")) {
+        $prevPref = $ErrorActionPreference
+        $ErrorActionPreference = "Continue"
+        try {
+            Write-Host "--- Pending changes in .master ---" -ForegroundColor DarkGray
+            git -C $MasterRoot status -s
+            git -C $MasterRoot diff --stat
+        } finally {
+            $ErrorActionPreference = $prevPref
+        }
+    }
+    if ($evolveFails -gt 0) { exit 2 }
+    Write-Host "Next (when you approve): git -C `"$MasterRoot`" add -A; git -C `"$MasterRoot`" commit -m `"feat(evolve): graduate lessons`" ; git -C `"$MasterRoot`" push" -ForegroundColor Gray
+}
+
 if (-not $DidAction) {
-    Write-Host "Usage: Specify -BuildWebBundle, -EnableGlobalSkills, -DisableGlobalSkills, or -TargetDir <path>." -ForegroundColor Yellow
+    Write-Host "Usage: Specify -Evolve, -BuildWebBundle, -EnableGlobalSkills, -DisableGlobalSkills, or -TargetDir <path>." -ForegroundColor Yellow
 }

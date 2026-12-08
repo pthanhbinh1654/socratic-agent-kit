@@ -53,7 +53,8 @@ Mở công cụ AI bất kỳ lên và nói tự nhiên trên **1 dòng duy nh�
 ├── .antigravityignore                     # Lá chắn chống nạp file rác làm tốn token
 ├── core/
 │   ├── PERSONAL-PROFILE.md                # Triết lý & tiêu chuẩn vượt thời gian của Chủ nhân (<= 50 dòng)
-│   └── GLOBAL-LESSONS.md                  # Nguyên lý phổ quát tích luỹ liên dự án (<= 60 dòng)
+│   ├── GLOBAL-LESSONS.md                  # Nguyên lý phổ quát mã ngữ nghĩa [UNI:<slug>] (<= 60 dòng)
+│   └── env/                               # Gói bẫy nền tảng nạp theo nhu cầu (<= 40 dòng/file: win-ps51, web-ui...)
 ├── skills/                                # 4 Gói SKILL.md chuẩn quốc tế (Chỉ nạp đúng 1 gói khi cần)
 │   ├── master-triage-and-spec/SKILL.md    # Khai phá đề tài, 6 Trục Socratic & Tự sinh 04-DOMAIN-RULES.md
 │   ├── master-build-and-evolve/SKILL.md   # Xây mới, Cứu dang dở, Sửa lỗi, Thu gọn, Tối ưu + Cầu dao 3-Strike
@@ -74,4 +75,9 @@ Mở công cụ AI bất kỳ lên và nói tự nhiên trên **1 dòng duy nh�
 ## Nuôi Hệ Thống Tiến Hoá Qua Từng Dự Án
 
 Vì `.master` nằm trong dự án sản phẩm vẫn giữ nguyên kết nối Git riêng của chính nó:
-- Khi kết thúc một dự án và `master-retro-and-learn` đúc kết thêm được 1 nguyên lý mới vào `.master/core/GLOBAL-LESSONS.md` (hoặc khi bạn tinh chỉnh `PERSONAL-PROFILE.md`), bạn chỉ cần `cd .master`, chạy `./scripts/sync-adapters.ps1 -BuildWebBundle` rồi `git commit && git push` — mọi dự án tiếp theo clone về đều thừa hưởng trí khôn mới!
+- **Phân tầng 3 cấp chống loãng ngữ cảnh:** Luật riêng dự án nằm ở `.ai-memory/04-DOMAIN-RULES.md`; bẫy theo công nghệ tách vào `core/env/<stack>.md` (chỉ nạp khi dùng stack đó); chỉ nguyên lý phổ quát (đạt **Rule of 2** hoặc lỗi P0) mới lên `core/GLOBAL-LESSONS.md` bằng **mã ngữ nghĩa `[UNI:<slug>]`** để merge song song nhiều dự án không đụng số.
+- **Kiểm duyệt & đóng gói 1 lệnh:** Sau khi cập nhật bài học mới, chỉ cần chạy:
+  ```powershell
+  powershell -NoProfile -ExecutionPolicy Bypass -File "./.master/scripts/sync-adapters.ps1" -Evolve
+  ```
+  Lệnh sẽ tự kiểm tra đồng bộ `origin/main`, kiểm trần dòng (nhắc nén ở mốc 50/60 dòng), phát hiện trùng slug, quét chống rò rỉ đường dẫn/secret cá nhân, tự biên dịch lại `dist/PORTABLE-WEB-MASTER.md` và in `git diff` gọn để bạn duyệt rồi `git commit && git push`!

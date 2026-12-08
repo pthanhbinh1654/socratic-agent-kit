@@ -40,8 +40,14 @@ Giúp Chủ dự án nắm trọn ruột gan sản phẩm chứ không phụ thu
 
 ---
 
-## 4. Phân Tầng Tri Thức 2 Cấp (Cơ Chế Tiến Hoá Của Master OS)
+## 4. Phân Tầng Tri Thức 3 Cấp & Nén Tiến Hoá (Cơ Chế Tự Tiến Hoá Của Master OS)
 
-Rà soát lại những quy tắc trong `.ai-memory/04-DOMAIN-RULES.md` và các va chạm thực tế vừa trải qua:
-- **Cấp Cục bộ (Chỉ đúng với riêng đề tài này):** Giữ nguyên tại `.ai-memory/04-DOMAIN-RULES.md`.
-- **Cấp Phổ quát (Nguyên lý mới giúp tránh bẫy cho nhiều dự án tương lai):** Chắt lọc thành **1 dòng sắc gọn** (gắn nhãn `[UNIVERSAL]` hoặc `[ENV:<Nền_tảng>]`) bổ sung vào `<MASTER_ROOT>/core/GLOBAL-LESSONS.md` (giữ tổng dung lượng `<= 60 dòng`, gộp ý trùng nếu cần) và thông báo rõ cho Chủ dự án biết hệ thống vừa tích luỹ thêm kinh nghiệm gì.
+Rà soát lại những quy tắc trong `.ai-memory/04-DOMAIN-RULES.md` và các va chạm thực tế vừa trải qua để phân loại đúng tầng:
+1. **Cấp 1 — Cục bộ dự án (chỉ đúng với đề tài này):** Giữ nguyên tại `.ai-memory/04-DOMAIN-RULES.md`.
+2. **Cấp 2 — Đặc thù nền tảng / công nghệ:** Chắt lọc thành 1 dòng gắn mã `[ENV:<slug>]` đưa vào `<MASTER_ROOT>/core/env/<stack>.md` *(trần `<= 40 dòng/file`, chỉ nạp khi dự án dùng đúng stack đó)*.
+3. **Cấp 3 — Phổ quát liên dự án (Luật 2 Dự Án — Rule of 2):**
+   - Chỉ đưa vào `<MASTER_ROOT>/core/GLOBAL-LESSONS.md` khi bài học **lặp lại từ dự án thứ 2 (`(x2+)`)** hoặc là lỗi **P0 / Bảo mật / UX chí mạng (`(x1-P0)`)**.
+   - Dùng **mã ngữ nghĩa ngắn `[UNI:<slug>]`** (cấm dùng số thứ tự `[UNI-08]` để merge song song nhiều dự án không bao giờ đụng mã).
+   - **Ngưỡng Nén & Thanh lọc (50/60 dòng):** Khi `GLOBAL-LESSONS.md` chạm `>= 50 dòng`, **bắt buộc gộp các dòng trùng ý**, hạ cấp chi tiết theo stack sang `core/env/` và loại bỏ dòng lỗi thời trước khi thêm mới (giữ cứng `<= 60 dòng`).
+4. **Cổng Kiểm Duyệt 1 Lệnh (`-Evolve`):**
+   - Chạy `powershell -NoProfile -ExecutionPolicy Bypass -File "<MASTER_ROOT>/scripts/sync-adapters.ps1" -Evolve` để tự kiểm tra đồng bộ Git, trần dòng, trùng slug, chống rò rỉ đường dẫn/secret cá nhân, tự biên dịch lại `dist/PORTABLE-WEB-MASTER.md` và in `git diff` gọn cho Chủ dự án duyệt trước khi commit/push.

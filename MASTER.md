@@ -11,7 +11,7 @@ Phân biệt rạch ròi 2 gốc đường dẫn tương đối (không phụ th
 ## 0. Tự Động Thiết Lập & Nạp Ngữ Cảnh Đầu Phiên (AI Tự Làm Ngầm — Không Bắt Người Dùng Chạy Tay)
 
 Ngay khi người dùng yêu cầu bạn đọc file `MASTER.md` này, hãy tự thực hiện tuần tự trong vài giây:
-1. **Đọc DNA & Nguyên lý toàn cục (~85 dòng):** Mở `<MASTER_ROOT>/core/PERSONAL-PROFILE.md` và `<MASTER_ROOT>/core/GLOBAL-LESSONS.md`.
+1. **Đọc DNA & Nguyên lý toàn cục (~85 dòng):** Mở `<MASTER_ROOT>/core/PERSONAL-PROFILE.md` và `<MASTER_ROOT>/core/GLOBAL-LESSONS.md`. *(Chỉ mở thêm gói nền tảng `<MASTER_ROOT>/core/env/<stack>.md` khi dự án dùng đúng nền tảng/stack đó để tiết kiệm token.)*
 2. **Kiểm tra `<WORKDIR>/.ai-memory/`:**
    - **Trường hợp 1 — Lần đầu làm việc trên `<WORKDIR>` (chưa có `<WORKDIR>/.ai-memory/`):**
      *(Nếu chỉ là câu hỏi kiến thức ngắn 1 bước thì trả lời thẳng, không tạo file).* Nếu là dự án cần triển khai/khảo sát/sửa đổi:

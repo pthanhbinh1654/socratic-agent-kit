@@ -23,26 +23,27 @@
 ---
 
 # SỔ KINH NGHIỆM & NGUYÊN LÝ LIÊN DỰ ÁN (GLOBAL LESSONS)
-*(Trần cứng: <= 60 dòng. Chỉ lưu các quy luật đã kiểm chứng thực tế. Gắn nhãn `[UNIVERSAL]` cho nguyên lý chung hoặc `[ENV:<Nền_tảng>]` để chỉ kích hoạt khi đụng đúng nền tảng đó)*
+*(Trần cứng: <= 60 dòng; chạm 50 dòng kích hoạt Nén & Thanh lọc. Dùng mã ngữ nghĩa `[UNI:<slug>]` + mức kiểm chứng `(x1-P0)` / `(x2+)` để merge đa dự án không đụng số)*
 
-> **Cơ chế tiến hoá:** Các quy tắc riêng của từng đề tài lưu tại `.ai-memory/04-DOMAIN-RULES.md` của dự án đó. Chỉ những bài học mang tính phổ quát lặp lại qua nhiều dự án mới được chắt lọc 1 dòng đưa vào đây.
+> **Phân tầng 3 cấp:** Luật riêng dự án -> `.ai-memory/04-DOMAIN-RULES.md` | Bẫy đặc thù nền tảng -> `core/env/<stack>.md` (chỉ nạp khi đụng đúng stack) | Nguyên lý phổ quát -> file này.
 
-## 1. Nguyên Lý Kỹ Thuật & Tư Duy Agent Phổ Quát (`[UNIVERSAL]`)
-- **[UNI-01]** Trước khi đọc chi tiết mã nguồn của một dự án chưa có bản đồ, luôn chạy công cụ trích xuất bộ xương (`agent-toolkit.ps1 skeleton`) để định vị đúng file cần mở, tránh đốt hàng chục ngàn token đọc tràn lan.
-- **[UNI-02]** Khi chạy lệnh terminal có nguy cơ trả về log dài (install, build, test, git log/diff, tìm kiếm), luôn giới hạn hoặc lọc đầu ra (chỉ lấy dòng lỗi/tóm tắt) để không làm ô nhiễm cửa sổ ngữ cảnh của phiên làm việc.
-- **[UNI-03]** Không bao giờ để cùng một luồng suy nghĩ vừa tạo ra sản phẩm vừa tự xác nhận "Hoàn hảo"; kiểm chứng bắt buộc dựa trên thực thi thật và phép thử nghịch đảo (cố tình đưa đầu vào sai/khắc nghiệt xem hệ thống có chặn đúng không).
-- **[UNI-04]** Mọi tuyên bố "đã tối ưu" hay "đã thu gọn" đều vô giá trị nếu không ghi kèm số đo thực tế `Trước -> Sau` trên cùng điều kiện; nếu thay đổi làm tăng độ phức tạp mà không cải thiện số đo rõ rệt thì phải hoàn tác.
-- **[UNI-05]** Khi gọi tiến trình hệ thống, truy vấn dữ liệu hoặc thao tác đường dẫn từ đầu vào bên ngoài, luôn tách biệt tuyệt đối dữ liệu khỏi câu lệnh (parameterized / argument array) và khoá phạm vi đường dẫn chuẩn hoá.
-- **[UNI-06]** Khi quét tìm thông tin nhạy cảm trong mã nguồn hoặc lịch sử phiên bản, công cụ quét chỉ được phép xuất `vị_trí + loại_rủi_ro`, tuyệt đối không in giá trị nhạy cảm ra màn hình/log hội thoại.
-- **[UNI-07]** Nếu 3 lần thử liên tiếp trên cùng một lỗi không thành công (hoặc sửa A làm hỏng B), phải ngắt mạch ngay, lùi về trạng thái sạch và phân tích lại giả thuyết gốc thay vì thử-sai mù quáng.
-- **[UNI-08]** Nguồn chân lý đơn & thông báo gọn: Mọi hạn mức hệ thống (ưu tiên đo động theo cấu hình phần cứng/môi trường thật thay vì đóng cứng) và thông điệp lỗi phải tập trung 1 nguồn chung, dùng ngôn ngữ người dùng cuối (cấm lộ mã lỗi IT), tự đổi theo ngôn ngữ đang chọn và chỉ hiện 1 kênh duy nhất (không bắn trùng toast + inline).
-- **[UNI-09]** Chặn sớm tại biên & tôn trọng quyền chủ động: Validate dữ liệu biên (như tệp quá cỡ, sai định dạng) ngay lúc người dùng chọn/kéo-thả thay vì đợi lúc bấm gửi; sau khi xử lý/giải mã xong không tự động tải tệp hay thực thi hành động ngoài ý muốn — luôn chờ người dùng chủ động bấm nút.
-- **[UNI-10]** Bảo vệ vòng đời trạng thái UI: Route guard/spinner toàn trang chỉ chặn pha khởi tạo, tuyệt đối không unmount trang form khi đang submit (làm mất state trung gian như 2FA/OTP); hàm dịch ngôn ngữ/callback phải được memoize và không đưa vào dependency gây gọi lại API làm mất dữ liệu đang mở.
-- **[UNI-11]** Kiểm chứng web đa tầng (Agentic Browser Testing): Test tự động xanh chưa đủ — phối hợp đúng tầng theo bước: Unit/API (logic nhanh), Playwright E2E (luồng sống còn, tệp > 50 MB, CI), Browser Subagent (soi trực quan bố cục, chữ thừa, ngôn ngữ, trải nghiệm thật), và Chrome DevTools MCP (chỉ bật khi debug sâu Network/Cookie/RAM/LCP).
+## Nguyên Lý Kỹ Thuật & Tư Duy Agent Phổ Quát (`[UNI:<slug>]`)
+- **[UNI:skeleton-first]** *(x2+)* Trước khi đọc chi tiết mã nguồn chưa có bản đồ, luôn chạy `agent-toolkit.ps1 skeleton` để định vị đúng file cần mở, tránh đốt hàng chục ngàn token đọc tràn lan.
+- **[UNI:trim-shell-log]** *(x2+)* Khi chạy lệnh terminal có nguy cơ trả về log dài (install, build, test, git log/diff, tìm kiếm), luôn giới hạn/lọc đầu ra (chỉ lấy dòng lỗi/tóm tắt) để không làm ô nhiễm ngữ cảnh.
+- **[UNI:adversarial-verify]** *(x2+)* Không để cùng 1 luồng suy nghĩ vừa viết vừa tự chấm "Hoàn hảo"; kiểm chứng bắt buộc dựa trên thực thi thật, phép thử phản chứng (đầu vào sai/khắc nghiệt) và phản biện độc lập.
+- **[UNI:measure-before-after]** *(x2+)* Mọi tuyên bố "đã tối ưu / thu gọn" phải kèm số đo thực tế `Trước -> Sau` trên cùng điều kiện; nếu tăng độ phức tạp mà không cải thiện số đo rõ rệt thì hoàn tác.
+- **[UNI:safe-exec-path]** *(x2+)* Khi gọi tiến trình hệ thống, truy vấn dữ liệu hoặc đường dẫn từ đầu vào ngoài, luôn tách biệt tuyệt đối dữ liệu khỏi câu lệnh (parameterized/argument array) và khoá phạm vi đường dẫn chuẩn hoá.
+- **[UNI:zero-leak-scan]** *(x2+)* Khi quét thông tin nhạy cảm trong mã nguồn/git, chỉ xuất `vị_trí + loại_rủi_ro`, tuyệt đối không in giá trị secret/key ra màn hình hay log hội thoại.
+- **[UNI:three-strike-breaker]** *(x2+)* Sửa cùng 1 lỗi 3 lần liên tiếp không thành (hoặc sửa A hỏng B) -> ngắt mạch ngay, lùi về mốc sạch và phân tích lại giả thuyết gốc thay vì thử-sai mù quáng.
+- **[UNI:single-source-ux]** *(x2+)* Mọi hạn mức hệ thống (ưu tiên đo động theo môi trường thật) và thông điệp lỗi tập trung 1 nguồn chung, dùng ngôn ngữ người dùng cuối (cấm lộ mã lỗi IT), đồng bộ ngôn ngữ và chỉ hiện 1 kênh (không bắn trùng toast + inline).
+- **[UNI:edge-validate-consent]** *(x2+)* Validate dữ liệu biên (tệp quá cỡ, sai định dạng, khoảng thời gian ngược) ngay khi người dùng chọn; không tự tải tệp hay thực thi hành động ngoài ý muốn — luôn chờ người dùng chủ động bấm nút.
+- **[UNI:ui-state-lifecycle]** *(x1-P0)* Giữ toàn vẹn state UI khi submit (không unmount form giữa chừng) và không để callback/hàm dịch kích gọi lại API làm mất dữ liệu đang mở.
+- **[UNI:visual-browser-qa]** *(x2+)* Test DOM/API thuần văn bản xanh (`0` console error) vẫn bỏ lọt lỗi UX & ngữ nghĩa — phối hợp đúng tầng: Unit/API → Playwright E2E (luồng sống còn/CI) → Browser Subagent (chụp ảnh & tự soi trực quan nhiều khung màn hình) → Chrome DevTools MCP (chỉ khi debug sâu Network/Cookie/RAM/LCP).
+- **[UNI:honest-calm-workflow]** *(x1-P0)* Không bao giờ kết luận "An toàn / 100%" khi thiếu nguồn dữ liệu quan trọng (phải báo rõ điểm mù & độ phủ thật); ưu tiên giao diện tĩnh lặng theo quy trình tuyến tính `1→2→3` + thu gọn chi tiết chuyên sâu (progressive disclosure) thay vì bảng điều khiển màu mè.
 
-## 2. Ghi Chú Đặc Thù Nền Tảng (`[ENV:...]` — Chỉ áp dụng khi làm trên nền tảng tương ứng)
-- **[ENV:Win-PS51]** Windows PowerShell 5.1 không có `&&`/`||`, đọc `.ps1` thiếu BOM theo bảng mã ANSI (dễ vỡ chuỗi Unicode), nuốt dấu `` ` `` trong `@"..."@`, và ném `NativeCommandError` khi dùng `2>$null` với `$ErrorActionPreference="Stop"` -> Dùng `@'...'@`, ASCII/UTF8-BOM, `-LiteralPath` và hạ tạm `ErrorActionPreference` quanh lệnh `.exe`.
-- **[ENV:Windows-FS]** Hệ thống file Windows giữ khoá file (`file lock`) rất chặt và đường dẫn thực tế thường có tiếng Việt + khoảng trắng + ký tự `& ( )` -> Luôn giải phóng stream/process trong `finally` và kiểm thử trên đường dẫn khắc nghiệt.
+## Gói Nền Tảng Nạp Theo Nhu Cầu (`core/env/`)
+- `core/env/win-ps51.md` — Bẫy Windows PowerShell 5.1 & hệ thống file Windows.
+- `core/env/web-ui.md` — Bẫy bố cục bảng/flex responsive, dark mode & kiểm chứng trình duyệt.
 
 ---
 
