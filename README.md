@@ -61,7 +61,7 @@ Mở công cụ AI bất kỳ lên và nói tự nhiên trên **1 dòng duy nh�
 │   ├── master-verify-and-ship/SKILL.md    # 5 Cổng thực nghiệm, Phòng sạch & Red-Team Subagent độc lập
 │   └── master-retro-and-learn/SKILL.md    # Đóng gói bàn giao, Làm chủ kiến thức, CV & Tiến hoá 2 cấp
 ├── scripts/
-│   ├── agent-toolkit.ps1                  # Động cơ 6-trong-1: bootstrap | shield | skeleton | digest | audit | cleanroom
+│   ├── agent-toolkit.ps1                  # Động cơ 7-trong-1: bootstrap | shield | skeleton | digest | audit | cleanroom | pre-push
 │   ├── session-hook.ps1                   # Hook tự bơm trí nhớ đầu phiên cho Antigravity App/IDE/CLI
 │   └── sync-adapters.ps1                  # Tiện ích tùy chọn: liên kết Global & biên dịch lại bản Web
 ├── templates/

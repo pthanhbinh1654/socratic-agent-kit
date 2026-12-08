@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Self-Contained Agentic Engine (Zero IDE Extensions Required) for Personal Master Prompt OS.
 .DESCRIPTION
@@ -14,15 +14,19 @@
                     zero-leak secrets, hardcoded paths, and multi-language Sonar-style code/security smells.
       - cleanroom : Stages project into an isolated Unicode/spaces %TEMP% clean-room (stripping local .env/caches),
                     runs an optional cold-start/test command, detects leaked file locks, and cleans up.
+      - pre-push  : Deterministic release hygiene gate before any `git push` (blocks tracked secrets/.env/DB/caches/
+                    .master/.ai-memory, flags files >10MB, verifies relative links & images in README/docs, checks
+                    modular docs & GitHub Actions `workflow` scope).
 .EXAMPLE
     powershell -NoProfile -ExecutionPolicy Bypass -File ".master/scripts/agent-toolkit.ps1" -Action bootstrap -ProjectDir "."
     powershell -NoProfile -ExecutionPolicy Bypass -File ".master/scripts/agent-toolkit.ps1" -Action skeleton -ProjectDir "."
     powershell -NoProfile -ExecutionPolicy Bypass -File ".master/scripts/agent-toolkit.ps1" -Action audit -ProjectDir "." -ScanGitHistory
+    powershell -NoProfile -ExecutionPolicy Bypass -File ".master/scripts/agent-toolkit.ps1" -Action pre-push -ProjectDir "."
 #>
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $false)]
-    [ValidateSet("bootstrap", "shield", "skeleton", "digest", "audit", "cleanroom")]
+    [ValidateSet("bootstrap", "shield", "skeleton", "digest", "audit", "cleanroom", "pre-push")]
     [string]$Action = "audit",
 
     [Parameter(Mandatory = $false)]
@@ -686,4 +690,186 @@ if ($Action -eq "cleanroom") {
     }
 
     exit $CmdExitCode
+}
+
+# ==============================================================================
+# ACTION 6: PRE-PUSH (Deterministic Clean-Push, Broken-Link & Release Gate)
+# ==============================================================================
+if ($Action -eq "pre-push") {
+    # Locate git repository root (either ProjectDir itself or a single child repo, skipping .master)
+    $RepoRoot = $null
+    if (Test-Path -LiteralPath (Join-Path $ResolvedProject ".git")) {
+        $RepoRoot = $ResolvedProject
+    } else {
+        $childRepos = @(Get-ChildItem -LiteralPath $ResolvedProject -Directory -Force -ErrorAction SilentlyContinue | Where-Object {
+            ($_.Name -ne ".master") -and ($_.Name -ne ".ai-memory") -and (Test-Path -LiteralPath (Join-Path $_.FullName ".git"))
+        })
+        if ($childRepos.Count -eq 1) {
+            $RepoRoot = $childRepos[0].FullName
+        } elseif ($childRepos.Count -gt 1) {
+            Write-Host "[FAIL] Multiple git repos found under $ResolvedProject. Pass -ProjectDir pointing directly to the repo to push." -ForegroundColor Red
+            exit 1
+        } else {
+            Write-Host "[FAIL] No git repository found in $ResolvedProject." -ForegroundColor Red
+            exit 1
+        }
+    }
+
+    Write-Host "=== MASTER OS PRE-PUSH GATE: $RepoRoot ===" -ForegroundColor Cyan
+    $PreFails = 0
+    $PreWarns = 0
+
+    Push-Location -LiteralPath $RepoRoot
+    $oldEap = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+        $branch = (& git branch --show-current 2>$null)
+        $headShort = (& git rev-parse --short HEAD 2>$null)
+        $latestTag = (& git describe --tags --abbrev=0 2>$null)
+        $porcelain = @(& git status --porcelain 2>$null)
+        $trackedFiles = @(& git ls-files 2>$null)
+
+        Write-Host "[INFO] Branch: $branch | HEAD: $headShort | Latest tag: $(if ($latestTag) { $latestTag } else { '(none)' }) | Tracked files: $($trackedFiles.Count)" -ForegroundColor Gray
+
+        # 1. Working tree cleanliness notice
+        if ($porcelain.Count -gt 0) {
+            Write-Host "[WARN] Working tree has $($porcelain.Count) uncommitted/untracked item(s) — verify nothing important was missed before pushing." -ForegroundColor Yellow
+            $PreWarns++
+        } else {
+            Write-Host "[PASS] Working tree is clean." -ForegroundColor Green
+        }
+
+        # 2. Forbidden / junk / secret-artifact tracked file check
+        $forbiddenRegex = '(?i)(^|/)(\.master/|\.ai-memory/|\.agents/hooks\.json$|AGENTS\.md$|\.antigravityignore$|node_modules/|\.venv/|venv/|__pycache__/|dist/|build/|test-results/|playwright-report/|\.vite/|\.pytest_cache/)|(\.db|\.sqlite3?|\.log)$'
+        $badTracked = @()
+        $oversizedFiles = @()
+        foreach ($tf in $trackedFiles) {
+            if ([string]::IsNullOrWhiteSpace($tf)) { continue }
+            $norm = $tf.Replace('\', '/')
+            $isEnvSecret = ($norm -match '(?i)(^|/)\.env(\.|$)') -and ($norm -notmatch '(?i)\.env\.(example|sample|template)$')
+            if ($isEnvSecret -or ($norm -match $forbiddenRegex)) {
+                $badTracked += $norm
+            }
+            $fullTf = Join-Path $RepoRoot ($norm -replace '/', '\')
+            if (Test-Path -LiteralPath $fullTf -PathType Leaf) {
+                $fLen = (Get-Item -LiteralPath $fullTf).Length
+                if ($fLen -gt 10MB) {
+                    $oversizedFiles += ("$norm ({0:N1} MB)" -f ($fLen / 1MB))
+                }
+            }
+        }
+        if ($badTracked.Count -gt 0) {
+            foreach ($bt in $badTracked) {
+                Write-Host "[FAIL] Forbidden/junk/secret file is tracked in Git: $bt" -ForegroundColor Red
+                $PreFails++
+            }
+        } else {
+            Write-Host "[PASS] Tracked file hygiene clean ($($trackedFiles.Count) project files, 0 forbidden/junk/.env/.master leaks)." -ForegroundColor Green
+        }
+        foreach ($ov in $oversizedFiles) {
+            Write-Host "[WARN] Large tracked file (>10 MB): $ov — consider Git LFS or stripping before push." -ForegroundColor Yellow
+            $PreWarns++
+        }
+
+        # 3. Zero-leak secret & personal path scan across tracked text files (never prints matched values!)
+        $ppLeakPatterns = @(
+            @{ Name = "PersonalWindowsPath"; Regex = '(?i)[A-Z]:\\Users\\[A-Za-z0-9._-]+\\' }
+            @{ Name = "PrivateKeyHeader";    Regex = '-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----' }
+            @{ Name = "GitHubToken";         Regex = '\b(ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}\b' }
+            @{ Name = "OpenAIOrApiKey";      Regex = '\bsk-[A-Za-z0-9]{20,}\b' }
+            @{ Name = "AwsAccessKey";        Regex = '\bAKIA[0-9A-Z]{16}\b' }
+        )
+        $textExtRegex = '(?i)\.(md|txt|py|ts|tsx|js|jsx|mjs|cjs|json|yml|yaml|toml|ini|conf|sh|ps1|html|css|sql|env\.example)$'
+        $skipLockRegex = '(?i)(^|/)(package-lock\.json|yarn\.lock|pnpm-lock\.yaml)$'
+        $ppLeakHits = 0
+        foreach ($tf in $trackedFiles) {
+            $norm = $tf.Replace('\', '/')
+            if (($norm -notmatch $textExtRegex) -or ($norm -match $skipLockRegex)) { continue }
+            $fullTf = Join-Path $RepoRoot ($norm -replace '/', '\')
+            if (-not (Test-Path -LiteralPath $fullTf -PathType Leaf)) { continue }
+            $lineNo = 0
+            foreach ($ln in (Get-Content -LiteralPath $fullTf -Encoding UTF8 -ErrorAction SilentlyContinue)) {
+                $lineNo++
+                foreach ($pat in $ppLeakPatterns) {
+                    if ($ln -match $pat.Regex) {
+                        Write-Host "[FAIL] Potential secret/privacy leak ($($pat.Name)) in ${norm}:$lineNo (VALUE REDACTED)" -ForegroundColor Red
+                        $ppLeakHits++
+                        $PreFails++
+                    }
+                }
+            }
+        }
+        if ($ppLeakHits -eq 0) {
+            Write-Host "[PASS] Zero-leak secret & personal-path scan clean across tracked text files." -ForegroundColor Green
+        }
+
+        # 4. Modular Docs check & Broken Relative Markdown Link/Image Verifier
+        $readmePath = Join-Path $RepoRoot "README.md"
+        if (-not (Test-Path -LiteralPath $readmePath -PathType Leaf)) {
+            Write-Host "[WARN] README.md is missing at repo root." -ForegroundColor Yellow
+            $PreWarns++
+        } else {
+            $readmeLines = @(Get-Content -LiteralPath $readmePath -Encoding UTF8).Count
+            $hasDocsDir = Test-Path -LiteralPath (Join-Path $RepoRoot "docs") -PathType Container
+            if (($readmeLines -gt 180) -and (-not $hasDocsDir)) {
+                Write-Host "[WARN] README.md is $readmeLines lines without a docs/ folder — consider splitting into Hub + docs/SETUP.md, USER_GUIDE.md, ARCHITECTURE.md." -ForegroundColor Yellow
+                $PreWarns++
+            } else {
+                Write-Host "[PASS] README.md structure concise ($readmeLines lines, docs/ present=$hasDocsDir)." -ForegroundColor Green
+            }
+        }
+
+        $docFiles = @($trackedFiles | Where-Object { $_ -match '(?i)^(README[^/]*\.md|docs/[^/]+\.md)$' })
+        $brokenLinks = 0
+        $linkRegex = [regex]'!?\[[^\]]*\]\(([^)]+)\)'
+        foreach ($df in $docFiles) {
+            $fullDf = Join-Path $RepoRoot ($df -replace '/', '\')
+            if (-not (Test-Path -LiteralPath $fullDf -PathType Leaf)) { continue }
+            $dfDir = Split-Path -Parent $fullDf
+            $dfText = [System.IO.File]::ReadAllText($fullDf, [System.Text.Encoding]::UTF8)
+            foreach ($m in $linkRegex.Matches($dfText)) {
+                $rawTarget = $m.Groups[1].Value.Trim()
+                if ([string]::IsNullOrWhiteSpace($rawTarget)) { continue }
+                if ($rawTarget -match '^(https?://|mailto:|#|../../tree/|../../blob/)') { continue }
+                $cleanTarget = ($rawTarget -split '[#?]')[0]
+                if ([string]::IsNullOrWhiteSpace($cleanTarget)) { continue }
+                $resolvedTarget = Join-Path $dfDir ($cleanTarget -replace '/', '\')
+                if (-not (Test-Path -LiteralPath $resolvedTarget)) {
+                    Write-Host "[FAIL] Broken relative doc/image link in ${df}: $rawTarget" -ForegroundColor Red
+                    $brokenLinks++
+                    $PreFails++
+                }
+            }
+        }
+        if ($brokenLinks -eq 0) {
+            Write-Host "[PASS] All relative links & images verified across $($docFiles.Count) README/docs file(s)." -ForegroundColor Green
+        }
+
+        # 5. GitHub Actions workflow scope preflight
+        $workflowFiles = @($trackedFiles | Where-Object { $_ -match '^\.github/workflows/.*\.ya?ml$' })
+        if ($workflowFiles.Count -gt 0) {
+            $ghPath = $null
+            $ghCmd = Get-Command gh -ErrorAction SilentlyContinue
+            if ($ghCmd) {
+                $ghPath = $ghCmd.Source
+            } elseif (Test-Path -LiteralPath "C:\Program Files\GitHub CLI\gh.exe") {
+                $ghPath = "C:\Program Files\GitHub CLI\gh.exe"
+            }
+            if ($ghPath) {
+                $ghStatus = (& $ghPath auth status 2>&1) -join "`n"
+                if ($ghStatus -match '\bworkflow\b') {
+                    Write-Host "[PASS] GitHub CLI token includes 'workflow' scope for $($workflowFiles.Count) workflow file(s)." -ForegroundColor Green
+                } else {
+                    Write-Host "[WARN] Repo tracks $($workflowFiles.Count) .github/workflows/ file(s), but 'gh' token may lack 'workflow' scope. Run: gh auth refresh -h github.com -s workflow" -ForegroundColor Yellow
+                    $PreWarns++
+                }
+            }
+        }
+    } finally {
+        $ErrorActionPreference = $oldEap
+        Pop-Location
+    }
+
+    Write-Host "=== PRE-PUSH SUMMARY: $PreFails FAIL(s), $PreWarns WARN(s) ===" -ForegroundColor Cyan
+    if ($PreFails -gt 0) { exit 1 } else { exit 0 }
 }

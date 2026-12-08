@@ -42,7 +42,7 @@ Ngay khi người dùng yêu cầu bạn đọc file `MASTER.md` này, hãy tự
 | **Ý tưởng/Đề tài mới**, **Dự án đang làm dang dở chưa rõ mạch**, **Dự án đã có cần khảo sát để Sửa/Thu gọn/Tối ưu**, hoặc **Nghiên cứu/Thiết kế ngoài code** | `<MASTER_ROOT>/skills/master-triage-and-spec/SKILL.md` |
 | **Thi công lát cắt mới**, **Nối mạch dự án dang dở**, **Sửa lỗi tận gốc**, **Thu gọn (Slim-down)** hoặc **Tối ưu có đo đạc** *(khi đã chốt phương án)* | `<MASTER_ROOT>/skills/master-build-and-evolve/SKILL.md` |
 | **Kiểm thử thực nghiệm, Phòng sạch (`cleanroom`), Rà soát ATTT, So khớp Trôi đặc tả & Nghiệm thu Độc lập (Red-Team)** *(bắt buộc trước khi báo xong mốc)* | `<MASTER_ROOT>/skills/master-verify-and-ship/SKILL.md` |
-| **Đóng gói bàn giao, Làm chủ kiến thức, Hồ sơ năng lực/CV & Chắt lọc nguyên lý vào `GLOBAL-LESSONS.md`** | `<MASTER_ROOT>/skills/master-retro-and-learn/SKILL.md` |
+| **Đóng gói bàn giao, Chuẩn bị Push/Release GitHub, Làm chủ kiến thức & Chắt lọc nguyên lý vào `GLOBAL-LESSONS.md`** | `<MASTER_ROOT>/skills/master-retro-and-learn/SKILL.md` |
 
 ---
 
@@ -51,5 +51,5 @@ Ngay khi người dùng yêu cầu bạn đọc file `MASTER.md` này, hãy tự
 1. **Tự Sinh & Tiến Hoá Luật Đề Tài:** Mọi dự án nhiều bước phải có `.ai-memory/04-DOMAIN-RULES.md` thích nghi riêng với đề tài đó và tự bổ sung khi phát hiện ràng buộc mới.
 2. **Cầu Dao 3-Strike (Chống Đốt Token & Phá Code):** Sửa cùng một lỗi quá **3 lần liên tiếp** vẫn thất bại -> **DỪNG NGAY**, khôi phục về mốc sạch gần nhất, ghi 3 giả thuyết đã thử vào `00-STATE.md` và hỏi Chủ dự án.
 3. **Kiểm Chứng Thực Nghiệm & Đối Kháng:** Dùng `agent-toolkit.ps1` (`audit`, `cleanroom`) và phép thử phản chứng; không tự chấm "Đạt" bằng suy diễn chủ quan.
-4. **Cô Lập & An Toàn Tuyệt Đối:** Làm việc trên nhánh riêng (không tự push/merge/sửa lịch sử git); thử nghiệm phá hoại/máy sạch chỉ chạy trong sandbox tạm; không bao giờ in lộ giá trị secret/key ra màn hình, log hay `.ai-memory/`.
+4. **Cô Lập, An Toàn & Cổng Trước Khi Push:** Làm việc trên nhánh riêng (không tự push/merge/sửa lịch sử git khi Chủ dự án chưa duyệt); **CẤM `git push` dự án sản phẩm nếu chưa chạy `agent-toolkit.ps1 -Action pre-push` đạt `0 FAIL`** và chưa mở Skill 04 rà soát tài liệu/nhánh/tag phiên bản; không bao giờ in lộ giá trị secret/key ra màn hình, log hay `.ai-memory/`.
 5. **5 Điểm Dừng Xin Ý Kiến Chiến Lược:** *(1)* Duyệt Hợp đồng & Bộ luật đề tài ở cuối bước Triage; *(2)* Thay đổi phá vỡ tương thích dữ liệu/giao thức cũ; *(3)* Xoá dữ liệu người dùng hoặc chạm ra ngoài `<WORKDIR>`; *(4)* Cần khoá/tài khoản/dịch vụ trả phí thật; *(5)* Chạm Cầu dao 3-Strike hoặc có >= 2 phương án làm thay đổi rõ trải nghiệm người dùng cuối.

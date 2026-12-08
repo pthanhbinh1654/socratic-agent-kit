@@ -24,8 +24,8 @@ description: >-
      - `docs/ARCHITECTURE.md`: Stack công nghệ, sơ đồ kiến trúc (Mermaid), luồng dữ liệu & quyết định kỹ thuật.
      - `docs/SECURITY.md` *(hoặc `docs/CRYPTO_SPEC.md`)*: Mô hình bảo mật, giới hạn đã biết & xử lý sự cố phổ biến.
 2. **Kiểm tra vệ sinh tuyệt đối & Đóng bản SemVer trước khi push:**
-   - Chạy `agent-toolkit.ps1 -Action audit -ProjectDir "<WORKDIR>"` và rà `git ls-files` đảm bảo **chỉ push đúng tệp của dự án** (0 `.env`, 0 DB/cache tạm, 0 `.master/`, 0 `.ai-memory/`).
-   - Khi nâng cấp lớn từ phiên bản cũ trên GitHub: giữ rõ mốc bản cũ (`v1.0` / tag `v1.0.0`), đóng bản mới theo SemVer (nhánh/tag `v2.0` / `v2.0.0` + `CHANGELOG.md`) và đảm bảo CI chạy xanh.
+   - **BẮT BUỘC chạy cổng 1 lệnh:** `powershell -NoProfile -ExecutionPolicy Bypass -File "<MASTER_ROOT>/scripts/agent-toolkit.ps1" -Action pre-push -ProjectDir "<REPO_DIR>"` và chỉ được `git push` khi đạt **`0 FAIL`** (tự chặn `.env`, `.db`, `.venv`, `dist/`, `.master/`, `.ai-memory/`, secret/đường dẫn cá nhân, link/ảnh gãy trong `README`/`docs`, và kiểm tra sớm quyền `workflow` của GitHub CLI).
+   - Khi nâng cấp lớn từ phiên bản cũ trên GitHub: giữ rõ mốc bản cũ (`v1.0` / tag `v1.0.0`), đóng bản mới theo SemVer (`main` + `v2.0` / tag `v2.0.0` + `CHANGELOG.md`), bổ sung bản dịch `-vi.md` đồng bộ nếu dự án song ngữ, và đảm bảo CI chạy xanh.
 
 ---
 
