@@ -27,7 +27,7 @@ Chọn **1 hoặc phối hợp nhiều công cụ** theo đúng bước kiểm t
 | **Cổng 2 (Real E2E)** | **Playwright E2E** + **Browser Subagent** | **Playwright** khóa luồng sống còn trên Chrome thật (2FA, tệp nặng > 50 MB, tải tệp thủ công, CI); **Browser Subagent** bổ sung kiểm chứng trải nghiệm trực quan thật. |
 | **Cổng 3 (Phản chứng & Bug sâu)** | **Playwright E2E** *(dữ liệu biên)* + **Chrome DevTools MCP** *(khi cần)* | **Playwright** thử tệp quá cỡ/hỏng/offline `file://`; chỉ bật **Chrome DevTools MCP** (`chrome://inspect/#remote-debugging`) khi săn bug sâu về Network/CORS/Cookie/401, rò rỉ RAM (Heap), tốc độ (LCP) hoặc Accessibility. |
 | **Cổng 4 (ATTT & Spec-Drift)** | **API/Contract Test** + **Browser Subagent** | Thử phá ranh giới phân quyền, rate-limit `429`, thu hồi session, path traversal; soi UI đảm bảo không lộ mã lỗi IT hay thông tin nhạy cảm. |
-| **Cổng 5 (Red-Team Độc lập)** | **Research Subagent** *(code)* + **Browser Subagent** *(UI)* | Hai agent sạch ngữ cảnh đóng vai kiểm toán viên bảo mật + người dùng khó tính để tìm ít nhất 3 điểm hỏng/ức chế UX ẩn. |
+| **Cổng 5 (Red-Team Độc lập)** | **Research Subagent** *(code)* + **Multi-Pass Browser Subagent** *(UI đệ quy)* | Quét mã nguồn/bảo mật song song **Recursive Multi-Pass Browser Audit** (lập bản đồ 100% route từ code, chia vòng theo vai trò, bấm đệ quy từng tab/modal/nút ở chế độ Audit-Only) để lôi ra trọn bộ lỗi P0/P1/P2. |
 
 ---
 
@@ -72,6 +72,13 @@ Xoá bỏ tâm lý *"tự viết tự khen"*:
   - **BẮT BUỘC khởi chạy Subagent độc lập (ngữ cảnh mới sạch tinh)** đóng vai *Khách hàng khó tính & Kiểm toán viên Red-Team* (với dự án Web/UI, có thể chạy song song **Research Subagent** soi mã nguồn/bảo mật + **Browser Subagent** bấm phá trực tiếp trên giao diện sống).
   - Giao đề bài đối kháng: *"Đọc `.ai-memory/02-CONTRACT.md` và `04-DOMAIN-RULES.md`, sau đó trực tiếp chạy thử và soi sản phẩm trong `<WORKDIR>`. Hãy xuất phát từ giả định bản bàn giao này vẫn còn ít nhất 3 điểm hỏng ẩn, lỗ hổng an toàn hoặc trải nghiệm gây bực mình cho người dùng cuối — hãy tìm bằng chứng chỉ ra chúng."*
 - **Khi nền tảng không có Subagent:** Chuyển sang tư duy **Đảo Ngược Giả Định (Zero-Trust Inversion)**, tự vạch ra và kiểm tra ít nhất 3 điểm yếu dễ khiến khách hàng phàn nàn nhất.
+
+### Giao Thức Quét Đệ Quy Đa Vòng Cho Web/UI (`Recursive Multi-Pass Browser Audit`)
+Áp dụng bắt buộc tại **Cổng 5** (hoặc khi Chủ dự án yêu cầu *test từng trang từng nút / test đệ quy*):
+1. **Lập bản đồ 100% route từ mã nguồn trước khi mở trình duyệt:** Đọc tệp định tuyến (`router.*`, `routes/`, `pages/`, `app/`) để trích đủ toàn bộ route — bao gồm cả **route ẩn, route nhập URL trực tiếp và trang auth phụ** (cấm chỉ bấm mò các link hiện trên menu).
+2. **Chia Multi-Pass Browser Subagent theo vai trò:** Khi ứng dụng có nhiều trang/nhóm quyền (`>= 8` route), **không dồn vào 1 lượt browser duy nhất** (dễ tràn ngữ cảnh và test lướt). Khởi chạy tuần tự các **Browser Subagent độc lập** theo phân vùng — vd *Pass 1: Public + User/Role thường* → thu báo cáo → *Pass 2: Admin + toàn bộ route trực tiếp/ẩn*.
+3. **Duyệt đệ quy cây tương tác ở chế độ `Audit-Only` (Cấm dừng sửa code giữa chừng):** Trên từng route, bấm thực tế lần lượt `mọi tab → mọi modal/drawer → mọi dropdown/toggle đổi loại → form rỗng/sai/hợp lệ → nút hành động`; đối chiếu song song bộ bẫy trong `core/env/web-ui.md` (z-index `iframe`/toast che menu/modal, `<select>` rớt dòng, mất state khi đổi loại, vỡ font Unicode/PDF, 404/lộ email auth, Console/Network error).
+4. **Tổng hợp bảng lỗi trước khi sửa:** Chờ hoàn tất đủ các Pass rồi xuất bảng tổng hợp toàn bộ lỗi thật theo mức **`P0` (gãy luồng/bảo mật/che khuất không thao tác được) → `P1` (404/mất state/sai chức năng phụ) → `P2` (vỡ bố cục nhỏ/copy UX)** kèm route và bước tái hiện thực tế; sau đó mới chuyển sang sửa dứt điểm và kiểm chứng lại.
 
 ### Vòng Lặp Khắc Phục & Khung Báo Cáo Chuẩn (<= 20 dòng)
 - Còn lỗi thực tế hoặc điểm gây ức chế UX -> ghi vào `03-VERIFY.md`, sửa tận gốc (tuân thủ **Cầu dao 3-Strike**) và kiểm chứng lại cổng tương ứng.
