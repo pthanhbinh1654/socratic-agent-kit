@@ -15,13 +15,17 @@ description: >-
 
 ---
 
-## 1. Hoàn Thiện Tài Liệu & Bao Bì Chuẩn Sản Phẩm Thật
+## 1. Hoàn Thiện Tài Liệu Phân Tầng, Trực Quan & Đóng Bản Sạch (Pre-Push & Release)
 
-1. **`README.md` Thực dụng & Minh bạch (Kiểm chứng lại mọi lệnh hướng dẫn):**
-   - **Định vị 10 giây ngay đầu trang:** Giải quyết bài toán gì, cho ai, hình ảnh/sơ đồ luồng trực quan, kèm nhận định trung thực *khi nào phù hợp dùng sản phẩm này và khi nào nên chọn hướng khác*.
-   - **Triển khai nhanh & Phạm vi tương thích:** Các bước ngắn nhất để người mới chạy được ngay, nêu rõ điều kiện môi trường/cấu hình đã kiểm chứng.
-   - **Mô hình An toàn & Giới hạn đã biết (Security & Known Limitations)** cùng cách xử lý 3–5 tình huống vướng mắc phổ biến.
-2. **Kiểm tra vệ sinh lần cuối:** Chạy `agent-toolkit.ps1 -Action audit -ProjectDir "<WORKDIR>"` đảm bảo 0 lỗi, `.gitignore` và mẫu cấu hình sạch sẽ, `.ai-memory/` không bị lọt vào lịch sử Git.
+1. **Kiến trúc Tài liệu Phân Tầng (Modular Docs — Cấm dồn tất cả vào 1 file README dài ngoằng):**
+   - **`README.md` (Trang chủ gọn ~60–90 dòng — Hub điều hướng):** Định vị 10 giây ngay đầu trang + **GIF/ảnh demo thật** quay từ bản mới nhất + so sánh trung thực (*khi nào nên dùng / khi nào chọn công cụ khác*) + **bảng liên kết 1-click** sang các tài liệu chuyên biệt trong `docs/`:
+     - `docs/SETUP.md`: Hướng dẫn tải về, cài đặt từng HĐH/Docker, cấu hình `.env` & biến môi trường.
+     - `docs/USER_GUIDE.md`: Hướng dẫn sử dụng từng tính năng kèm **ảnh chụp màn hình / GIF trực quan** (`docs/screenshots/`) giúp người mới nhìn là hiểu ngay.
+     - `docs/ARCHITECTURE.md`: Stack công nghệ, sơ đồ kiến trúc (Mermaid), luồng dữ liệu & quyết định kỹ thuật.
+     - `docs/SECURITY.md` *(hoặc `docs/CRYPTO_SPEC.md`)*: Mô hình bảo mật, giới hạn đã biết & xử lý sự cố phổ biến.
+2. **Kiểm tra vệ sinh tuyệt đối & Đóng bản SemVer trước khi push:**
+   - Chạy `agent-toolkit.ps1 -Action audit -ProjectDir "<WORKDIR>"` và rà `git ls-files` đảm bảo **chỉ push đúng tệp của dự án** (0 `.env`, 0 DB/cache tạm, 0 `.master/`, 0 `.ai-memory/`).
+   - Khi nâng cấp lớn từ phiên bản cũ trên GitHub: giữ rõ mốc bản cũ (`v1.0` / tag `v1.0.0`), đóng bản mới theo SemVer (nhánh/tag `v2.0` / `v2.0.0` + `CHANGELOG.md`) và đảm bảo CI chạy xanh.
 
 ---
 

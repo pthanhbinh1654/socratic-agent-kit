@@ -40,10 +40,13 @@
 - **[UNI:ui-state-lifecycle]** *(x1-P0)* Giữ toàn vẹn state UI khi submit (không unmount form giữa chừng) và không để callback/hàm dịch kích gọi lại API làm mất dữ liệu đang mở.
 - **[UNI:visual-browser-qa]** *(x2+)* Test DOM/API thuần văn bản xanh (`0` console error) vẫn bỏ lọt lỗi UX & ngữ nghĩa — phối hợp đúng tầng: Unit/API → Playwright E2E (luồng sống còn/CI) → Browser Subagent (chụp ảnh & tự soi trực quan nhiều khung màn hình) → Chrome DevTools MCP (chỉ khi debug sâu Network/Cookie/RAM/LCP).
 - **[UNI:honest-calm-workflow]** *(x1-P0)* Không bao giờ kết luận "An toàn / 100%" khi thiếu nguồn dữ liệu quan trọng (phải báo rõ điểm mù & độ phủ thật); ưu tiên giao diện tĩnh lặng theo quy trình tuyến tính `1→2→3` + thu gọn chi tiết chuyên sâu (progressive disclosure) thay vì bảng điều khiển màu mè.
+- **[UNI:test-env-isolation]** *(x1-P0)* Mọi test runner (`conftest.py`, Playwright config) phải chủ động xóa/vô hiệu hóa biến môi trường gây tác dụng phụ ngoài (SMTP, SMS, cloud keys) để `.env` thật trên máy dev không bao giờ vô tình gửi mail/gọi dịch vụ thật khi chạy test.
+- **[UNI:wired-settings-contracts]** *(x1-P0)* Mọi công tắc cài đặt/thông báo hay nhánh chuyển hướng xác thực (vd đăng nhập tài khoản chưa xác thực) phải được kiểm chứng xuyên suốt tới hành động thật — một công tắc chỉ lưu DB `200 OK` mà không có consumer gọi phía sau là hợp đồng gãy.
 
 ## Gói Nền Tảng Nạp Theo Nhu Cầu (`core/env/`)
 - `core/env/win-ps51.md` — Bẫy Windows PowerShell 5.1 & hệ thống file Windows.
 - `core/env/web-ui.md` — Bẫy bố cục bảng/flex responsive, dark mode & kiểm chứng trình duyệt.
+- `core/env/smtp-email.md` — Chuẩn gửi email SMTP RFC 5322 chống spam, UTF-8 & kiểm thử TCP thật.
 
 ---
 
