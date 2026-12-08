@@ -15,6 +15,22 @@ description: >-
 
 ---
 
+## Ma Trận Chọn Công Cụ Kiểm Thử Đa Tầng *(Agentic Browser Testing — Cho Dự Án Web/UI)*
+
+Chọn **1 hoặc phối hợp nhiều công cụ** theo đúng bước kiểm thử để vừa nhanh vừa không lọt lỗi (với dự án CLI/Backend thuần, bỏ qua cột trình duyệt và giữ Unit/API + Toolkit):
+
+| Bước / Cổng kiểm thử | Tổ hợp công cụ khuyến nghị | Mục tiêu & Ranh giới sử dụng |
+| :--- | :--- | :--- |
+| **Đang code / sửa nhanh** | **Unit + API Test** (`Vitest`/`Pytest`) | Chạy 1–3 giây, khóa logic & hợp đồng API trước khi mở trình duyệt. |
+| **Sau mỗi lần sửa UI/UX** | **Browser Subagent** (`/browser`) | Mở web thật soi bằng mắt: bố cục, chữ thừa, trùng toast/inline, đổi ngôn ngữ, nút bấm bị lệch/khuất. |
+| **Cổng 1 (Tĩnh & Phòng sạch)** | **`agent-toolkit`** (`audit`, `cleanroom`) + Linter/Build | Quét rò secret, kiểm tra tĩnh 0 cảnh báo, thử chạy trên thư mục trắng tinh (không cần mở trình duyệt). |
+| **Cổng 2 (Real E2E)** | **Playwright E2E** + **Browser Subagent** | **Playwright** khóa luồng sống còn trên Chrome thật (2FA, tệp nặng > 50 MB, tải tệp thủ công, CI); **Browser Subagent** bổ sung kiểm chứng trải nghiệm trực quan thật. |
+| **Cổng 3 (Phản chứng & Bug sâu)** | **Playwright E2E** *(dữ liệu biên)* + **Chrome DevTools MCP** *(khi cần)* | **Playwright** thử tệp quá cỡ/hỏng/offline `file://`; chỉ bật **Chrome DevTools MCP** (`chrome://inspect/#remote-debugging`) khi săn bug sâu về Network/CORS/Cookie/401, rò rỉ RAM (Heap), tốc độ (LCP) hoặc Accessibility. |
+| **Cổng 4 (ATTT & Spec-Drift)** | **API/Contract Test** + **Browser Subagent** | Thử phá ranh giới phân quyền, rate-limit `429`, thu hồi session, path traversal; soi UI đảm bảo không lộ mã lỗi IT hay thông tin nhạy cảm. |
+| **Cổng 5 (Red-Team Độc lập)** | **Research Subagent** *(code)* + **Browser Subagent** *(UI)* | Hai agent sạch ngữ cảnh đóng vai kiểm toán viên bảo mật + người dùng khó tính để tìm ít nhất 3 điểm hỏng/ức chế UX ẩn. |
+
+---
+
 ## CỔNG 1: Kiểm Toán Công Cụ Nội Tại + Phân Tích Tĩnh + Phòng Sạch (`Cleanroom`)
 
 1. **Quét kỷ luật & điểm mù bằng Toolkit nội tại:**
@@ -29,14 +45,16 @@ description: >-
 ## CỔNG 2: Thực Thi Luồng Thật Đầu-Cuối (Real E2E — Không Mock Luồng Chính)
 
 Chạy sản phẩm thật từ điểm chạm đầu tiên của người dùng tới kết quả đầu ra cuối cùng cho mọi mục tiêu `SỐNG CÒN` trong `.ai-memory/02-CONTRACT.md`. Kiểm tra trực tiếp kết quả sinh ra có trọn vẹn, đúng định dạng và dùng được ngay hay không.
+- *Với ứng dụng Web/UI:* Phối hợp **Playwright E2E** (khóa hồi quy, luồng đăng nhập/tệp thật/tệp > 50 MB) cùng **Browser Subagent** (xác nhận trực quan trên trình duyệt sống: không trùng thông báo, đổi ngôn ngữ đồng bộ, không tự tải ngoài ý muốn).
 
 ---
 
 ## CỔNG 3: Phép Thử Phản Chứng & Biến Thiên Theo `04-DOMAIN-RULES.md`
 
 Mở `.ai-memory/04-DOMAIN-RULES.md` và thực thi bằng thật các **Phép thử Phản chứng (Falsification Tests)** cùng các kịch bản khắc nghiệt của riêng đề tài đó:
-- Đưa vào dữ liệu biên, dữ liệu rỗng, dữ liệu hỏng/bị sửa đổi hoặc ký tự dị biệt xem hệ thống có phát hiện và từ chối an toàn không.
+- Đưa vào dữ liệu biên, dữ liệu rỗng, dữ liệu hỏng/bị sửa đổi hoặc ký tự dị biệt xem hệ thống có phát hiện và từ chối an toàn không (chặn ngay tại thời điểm chọn/nhập).
 - Mô phỏng điều kiện môi trường bất lợi đã nhận diện của đề tài (xung đột tài nguyên/cổng, thiếu file cấu hình, thao tác lặp nhanh/hủy giữa chừng, giải phóng sạch tài nguyên không rò rỉ tiến trình hay khoá cứng file).
+- *Khi gặp lỗi khó trên trình duyệt (Network/CORS/Cookie/401, rò rỉ bộ nhớ, tải trang chậm LCP, lỗi A11y):* Kích hoạt **Chrome DevTools MCP** để đo đạc bằng dữ liệu thật thay vì đoán mò.
 
 ---
 
@@ -51,7 +69,7 @@ Mở `.ai-memory/04-DOMAIN-RULES.md` và thực thi bằng thật các **Phép t
 
 Xoá bỏ tâm lý *"tự viết tự khen"*:
 - **Khi nền tảng hỗ trợ Subagent (như Antigravity IDE / App / `agy` CLI, Claude Code):**
-  - **BẮT BUỘC khởi chạy 1 Subagent độc lập (ngữ cảnh mới sạch tinh)** đóng vai *Khách hàng khó tính & Kiểm toán viên Red-Team*.
+  - **BẮT BUỘC khởi chạy Subagent độc lập (ngữ cảnh mới sạch tinh)** đóng vai *Khách hàng khó tính & Kiểm toán viên Red-Team* (với dự án Web/UI, có thể chạy song song **Research Subagent** soi mã nguồn/bảo mật + **Browser Subagent** bấm phá trực tiếp trên giao diện sống).
   - Giao đề bài đối kháng: *"Đọc `.ai-memory/02-CONTRACT.md` và `04-DOMAIN-RULES.md`, sau đó trực tiếp chạy thử và soi sản phẩm trong `<WORKDIR>`. Hãy xuất phát từ giả định bản bàn giao này vẫn còn ít nhất 3 điểm hỏng ẩn, lỗ hổng an toàn hoặc trải nghiệm gây bực mình cho người dùng cuối — hãy tìm bằng chứng chỉ ra chúng."*
 - **Khi nền tảng không có Subagent:** Chuyển sang tư duy **Đảo Ngược Giả Định (Zero-Trust Inversion)**, tự vạch ra và kiểm tra ít nhất 3 điểm yếu dễ khiến khách hàng phàn nàn nhất.
 

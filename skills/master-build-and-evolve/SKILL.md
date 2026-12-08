@@ -41,7 +41,8 @@ Luôn làm việc trên nhánh Git riêng (trừ commit khởi tạo đầu tiê
 2. **Triển khai Thuận tiện & Tự Kiểm tra Môi trường (`Preflight`):**
    - Cung cấp điểm khởi chạy gọn nhất có thể cho tệp người dùng mục tiêu, kèm cơ chế tự kiểm tra điều kiện môi trường trước khi chạy (`Preflight Check`): phát hiện sớm thiếu hụt cấu hình/tài nguyên/xung đột môi trường và hướng dẫn cách khắc phục rõ ràng thay vì sập đột ngột.
 3. **Trải nghiệm Người dùng Tôn trọng Nhận thức:**
-   - Có dữ liệu mẫu / kịch bản chạy thử nhanh ngay lần đầu mở; có phản hồi tiến trình & quyền Hủy cho tác vụ dài; khóa chống kích hoạt trùng lặp vô ý; mọi thông báo lỗi phải nói rõ *(Chuyện gì xảy ra -> Vì sao -> Cách xử lý tiếp theo)* mà không làm mất dữ liệu người dùng vừa nhập.
+   - Có dữ liệu mẫu / kịch bản chạy thử nhanh ngay lần đầu mở; có phản hồi tiến trình & quyền Hủy cho tác vụ dài; khóa chống kích hoạt trùng lặp vô ý; mọi thông báo lỗi phải nói rõ *(Chuyện gì xảy ra -> Vì sao -> Cách xử lý tiếp theo)* bằng ngôn ngữ người dùng cuối (1 kênh thống nhất, không lộ mã lỗi IT) và không làm mất dữ liệu vừa nhập.
+   - *Với thay đổi UI/Web:* Chạy kèm **Unit/API Test** và mở nhanh **Browser Subagent (`/browser`)** kiểm tra bố cục, đổi ngôn ngữ, trạng thái nút trước khi sang Cổng nghiệm thu.
 
 ---
 

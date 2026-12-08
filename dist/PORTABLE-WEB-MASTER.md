@@ -1,5 +1,5 @@
 # PERSONAL MASTER PROMPT OS — Portable Universal Edition (ChatGPT / Claude / Gemini Web)
-*(Auto-compiled on 2026-12-07. Attach or paste this single file at the start of any Web AI session)*
+*(Auto-compiled on 2026-12-08. Attach or paste this single file at the start of any Web AI session)*
 
 ---
 
@@ -35,6 +35,10 @@
 - **[UNI-05]** Khi gọi tiến trình hệ thống, truy vấn dữ liệu hoặc thao tác đường dẫn từ đầu vào bên ngoài, luôn tách biệt tuyệt đối dữ liệu khỏi câu lệnh (parameterized / argument array) và khoá phạm vi đường dẫn chuẩn hoá.
 - **[UNI-06]** Khi quét tìm thông tin nhạy cảm trong mã nguồn hoặc lịch sử phiên bản, công cụ quét chỉ được phép xuất `vị_trí + loại_rủi_ro`, tuyệt đối không in giá trị nhạy cảm ra màn hình/log hội thoại.
 - **[UNI-07]** Nếu 3 lần thử liên tiếp trên cùng một lỗi không thành công (hoặc sửa A làm hỏng B), phải ngắt mạch ngay, lùi về trạng thái sạch và phân tích lại giả thuyết gốc thay vì thử-sai mù quáng.
+- **[UNI-08]** Nguồn chân lý đơn & thông báo gọn: Mọi hạn mức hệ thống (ưu tiên đo động theo cấu hình phần cứng/môi trường thật thay vì đóng cứng) và thông điệp lỗi phải tập trung 1 nguồn chung, dùng ngôn ngữ người dùng cuối (cấm lộ mã lỗi IT), tự đổi theo ngôn ngữ đang chọn và chỉ hiện 1 kênh duy nhất (không bắn trùng toast + inline).
+- **[UNI-09]** Chặn sớm tại biên & tôn trọng quyền chủ động: Validate dữ liệu biên (như tệp quá cỡ, sai định dạng) ngay lúc người dùng chọn/kéo-thả thay vì đợi lúc bấm gửi; sau khi xử lý/giải mã xong không tự động tải tệp hay thực thi hành động ngoài ý muốn — luôn chờ người dùng chủ động bấm nút.
+- **[UNI-10]** Bảo vệ vòng đời trạng thái UI: Route guard/spinner toàn trang chỉ chặn pha khởi tạo, tuyệt đối không unmount trang form khi đang submit (làm mất state trung gian như 2FA/OTP); hàm dịch ngôn ngữ/callback phải được memoize và không đưa vào dependency gây gọi lại API làm mất dữ liệu đang mở.
+- **[UNI-11]** Kiểm chứng web đa tầng (Agentic Browser Testing): Test tự động xanh chưa đủ — phối hợp đúng tầng theo bước: Unit/API (logic nhanh), Playwright E2E (luồng sống còn, tệp > 50 MB, CI), Browser Subagent (soi trực quan bố cục, chữ thừa, ngôn ngữ, trải nghiệm thật), và Chrome DevTools MCP (chỉ bật khi debug sâu Network/Cookie/RAM/LCP).
 
 ## 2. Ghi Chú Đặc Thù Nền Tảng (`[ENV:...]` — Chỉ áp dụng khi làm trên nền tảng tương ứng)
 - **[ENV:Win-PS51]** Windows PowerShell 5.1 không có `&&`/`||`, đọc `.ps1` thiếu BOM theo bảng mã ANSI (dễ vỡ chuỗi Unicode), nuốt dấu `` ` `` trong `@"..."@`, và ném `NativeCommandError` khi dùng `2>$null` với `$ErrorActionPreference="Stop"` -> Dùng `@'...'@`, ASCII/UTF8-BOM, `-LiteralPath` và hạ tạm `ErrorActionPreference` quanh lệnh `.exe`.
