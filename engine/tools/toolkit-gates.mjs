@@ -437,6 +437,43 @@ export function runPrePush(projectDir) {
     }
   }
 
+  // 6. Full Git history sensitive-file sweep (`git log --all`)
+  const histRaw = (safeGit(repoRoot, ["log", "--all", "--full-history", "--name-only", "--pretty=format:"]) || "");
+  const histFiles = Array.from(new Set(histRaw.split(/\r?\n/).map((s) => s.trim()).filter(Boolean)));
+  const histSensitiveRe = /(?:^|\/)(?:\.master\/|\.ai-memory\/|\.env(?:\.[^.]+)?$)|\.(?:pem|key|p12|pfx|db|sqlite3?)$/i;
+  const badHistFiles = histFiles.filter((hf) => histSensitiveRe.test(hf) && !/\.env\.(?:example|sample|template)$/i.test(hf));
+  if (badHistFiles.length > 0) {
+    fail(`Sensitive file(s) found in Git history (must purge & rotate keys): ${badHistFiles.slice(0, 8).join(", ")}`);
+  } else {
+    pass("Full Git history clean (0 sensitive files ever committed).");
+  }
+
+  // 7. Permissive vs strong-copyleft dependency manifest check
+  const licensePath = path.join(repoRoot, "LICENSE");
+  if (fs.existsSync(licensePath)) {
+    const licText = fs.readFileSync(licensePath, "utf8").slice(0, 2000);
+    if (/Apache License|MIT License/i.test(licText)) {
+      const manifests = trackedFiles.filter((f) => /(?:^|\/)(?:requirements[^/]*\.txt|pyproject\.toml|Pipfile|package\.json)$/i.test(f));
+      const copyleftRe = /\b(?:pymupdf|pyqt5|pyqt6|mysqlclient)\b/i;
+      const conflictHits = [];
+      for (const mf of manifests) {
+        const fullMf = path.join(repoRoot, ...mf.split("/"));
+        if (!fs.existsSync(fullMf)) continue;
+        const lines = fs.readFileSync(fullMf, "utf8").split(/\r?\n/);
+        for (let i = 0; i < lines.length; i++) {
+          const codePart = lines[i].replace(/#.*$/, "");
+          const m = codePart.match(copyleftRe);
+          if (m) conflictHits.push(`${m[0]} (${mf}:${i + 1})`);
+        }
+      }
+      if (conflictHits.length > 0) {
+        warn(`Potential strong-copyleft (AGPL/GPL) dependency under permissive LICENSE: ${conflictHits.slice(0, 5).join(", ")}`);
+      } else {
+        pass("Dependency manifests clear of known AGPL/GPL conflicts under permissive LICENSE.");
+      }
+    }
+  }
+
   out.push(`=== PRE-PUSH SUMMARY: ${preFails} FAIL(s), ${preWarns} WARN(s) ===`);
   return { ok: preFails === 0, failCount: preFails, warnCount: preWarns, text: out.join("\n") };
 }

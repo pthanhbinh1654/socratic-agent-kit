@@ -56,7 +56,7 @@
 - **[UNI:read-only-reviewer-2round]** *(x1-P0)* Khi kiểm duyệt trước merge hoặc chạy đa agent/đa model, dùng Reviewer chỉ đọc báo lỗi thật theo định dạng `[file:dòng] -> lý do -> fix 1 dòng -> PASS/FAIL` (tối đa 2 vòng trước khi hỏi Chủ dự án); ưu tiên dùng model khác họ kiểm vùng rủi ro Tiền/Dữ liệu/Phân quyền.
 - **[UNI:rfc5987-unicode-download]** *(x1-P0)* Mọi HTTP header `Content-Disposition` phải dùng chuẩn RFC 5987 (`filename="<ascii>"` + `filename*=UTF-8''<encoded>`) kèm unit test tên tệp tiếng Việt có dấu để chặn lỗi `500 UnicodeEncodeError ('latin-1')`.
 - **[UNI:no-silent-empty-state]** *(x1-P0)* Tab phụ / component tải dữ liệu không được nuốt lỗi HTTP (`403`/`500`) rồi hiển thị trạng thái rỗng giả (*"Chưa có dữ liệu"*); luôn hiển thị rõ lỗi kèm nút `Thử lại`.
-- **[UNI:digital-copyright-verified]** *(x2+)* Trước khi mở công khai repo hoặc đóng bản phát hành, luôn kiểm đủ 3 lớp bản quyền số: tệp `LICENSE` + `NOTICE` ghi danh tác giả (Apache-2.0 Điều 4d hoặc AGPL-3.0), đồng bộ metadata manifest, và ký số SSH/GPG cho commit/tag phát hành để đạt huy hiệu `Verified` mà không sửa lịch sử cũ.
+- **[UNI:digital-copyright-verified]** *(x2+)* Trước khi mở công khai repo hoặc cắt phát hành, luôn kiểm đủ 3 lớp bản quyền số (`LICENSE` + `NOTICE`, đồng bộ manifest, ký SSH/GPG `Verified`), rà tương thích license thư viện ngoài (chặn copyleft AGPL/GPL trong repo Apache-2.0/MIT) và quét sạch lịch sử `git log --all` chống lộ khóa/tệp cũ.
 
 ## Gói Nền Tảng Nạp Theo Nhu Cầu (`core/env/`)
 - `core/env/win-ps51.md` — Bẫy Windows PowerShell 5.1 & hệ thống file Windows.

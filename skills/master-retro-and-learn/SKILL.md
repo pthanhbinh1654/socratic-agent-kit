@@ -28,6 +28,7 @@ description: >-
    - Khi nâng cấp lớn từ phiên bản cũ trên GitHub: giữ rõ mốc bản cũ (`v1.0` / tag `v1.0.0`), đóng bản mới theo SemVer (`main` + `v2.0` / tag `v2.0.0` + `CHANGELOG.md`), bổ sung bản dịch `-vi.md` đồng bộ nếu dự án song ngữ, và đảm bảo CI chạy xanh.
 3. **Bản quyền số & Xác thực tác giả (`[UNI:digital-copyright-verified]`):**
    - Trước khi bật Public hoặc cắt tag phát hành: đảm bảo có đủ `LICENSE` (Apache-2.0 hoặc AGPL-3.0 nếu cần khóa thương mại mở nguồn), `NOTICE` ghi rõ tác giả & năm bản quyền theo Điều 4d, đồng bộ trường `license` trong manifest (`package.json`/`pyproject.toml`), và dùng SSH/GPG commit & signed tag (`git commit -S`, `git tag -s`) để GitHub hiện huy hiệu **`Verified`** mà không sửa lại lịch sử commit cũ.
+   - Đồng thời kiểm tương thích license thư viện bên thứ 3 (không trộn phụ thuộc AGPL/GPL vào repo Apache-2.0/MIT) và quét toàn bộ lịch sử `git log --all` bảo đảm 0 `.env`/khóa bí mật từng lọt vào các commit trước đó (được `pre-push` kiểm tra tự động).
 
 ---
 
