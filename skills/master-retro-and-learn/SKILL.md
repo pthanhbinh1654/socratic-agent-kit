@@ -26,6 +26,8 @@ description: >-
 2. **Kiểm tra vệ sinh tuyệt đối & Đóng bản SemVer trước khi push:**
    - **BẮT BUỘC chạy cổng 1 lệnh:** `socratic_ops(action: "pre-push", projectDir: "<REPO_DIR>")` hoặc `node "<MASTER_ROOT>/engine/cli.mjs" pre-push --project "<REPO_DIR>"` *(fallback: `powershell -NoProfile -ExecutionPolicy Bypass -File "<MASTER_ROOT>/scripts/agent-toolkit.ps1" -Action pre-push -ProjectDir "<REPO_DIR>"`)* và chỉ được `git push` khi đạt **`0 FAIL`** (tự chặn `.env`, `.db`, `.venv`, `.master/`, `.ai-memory/`, secret/đường dẫn cá nhân, link/ảnh gãy trong `README`/`docs`, và kiểm tra sớm quyền `workflow` của GitHub CLI).
    - Khi nâng cấp lớn từ phiên bản cũ trên GitHub: giữ rõ mốc bản cũ (`v1.0` / tag `v1.0.0`), đóng bản mới theo SemVer (`main` + `v2.0` / tag `v2.0.0` + `CHANGELOG.md`), bổ sung bản dịch `-vi.md` đồng bộ nếu dự án song ngữ, và đảm bảo CI chạy xanh.
+3. **Bản quyền số & Xác thực tác giả (`[UNI:digital-copyright-verified]`):**
+   - Trước khi bật Public hoặc cắt tag phát hành: đảm bảo có đủ `LICENSE` (Apache-2.0 hoặc AGPL-3.0 nếu cần khóa thương mại mở nguồn), `NOTICE` ghi rõ tác giả & năm bản quyền theo Điều 4d, đồng bộ trường `license` trong manifest (`package.json`/`pyproject.toml`), và dùng SSH/GPG commit & signed tag (`git commit -S`, `git tag -s`) để GitHub hiện huy hiệu **`Verified`** mà không sửa lại lịch sử commit cũ.
 
 ---
 
