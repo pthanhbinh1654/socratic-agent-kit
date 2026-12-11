@@ -11,7 +11,9 @@ description: >-
 
 > **Định vị `<MASTER_ROOT>`:** Là thư mục gốc chứa bộ Master OS (thư mục cha 2 cấp `../../` của file `SKILL.md` này, thường tại `<WORKDIR>/.master`; hoặc theo `../.master-root` khi liên kết Global). Đầu phiên luôn đảm bảo đã nắm `PERSONAL-PROFILE.md` và `GLOBAL-LESSONS.md`.
 
-**Nạp ngữ cảnh siêu nhẹ đầu phiên:** Chạy `agent-toolkit.ps1 -Action digest -ProjectDir "<WORKDIR>"` (hoặc đọc `00-STATE.md`, `01-MAP.md`, `02-CONTRACT.md`, `04-DOMAIN-RULES.md`). Dùng `01-MAP.md` mở thẳng đúng file cần làm, không quét lại toàn bộ dự án.
+**Nạp ngữ cảnh siêu nhẹ đầu phiên:** Đọc snapshot từ `SessionStart` hoặc chạy `socratic_ops(digest)` / `node "<MASTER_ROOT>/engine/cli.mjs" digest --project "<WORKDIR>"` *(fallback: `agent-toolkit.ps1 -Action digest`)* kết hợp `01-MAP.md`, `02-CONTRACT.md`, `04-DOMAIN-RULES.md`. Dùng `01-MAP.md` & `read_slices` mở thẳng đúng đoạn cần làm, không quét lại toàn bộ dự án.
+
+**Kỷ luật thực thi tốc độ cao:** Khi có MCP/CLI nội tại, dùng `batch_search` để gom nhiều truy vấn, `apply_edits` cho sửa nhiều hunk/nhiều file nguyên tử (kèm `verify` ngắn nếu phù hợp), và `run_checks` để chạy song song build/lint/test kèm gập gọn log Head-Tail.
 
 ---
 

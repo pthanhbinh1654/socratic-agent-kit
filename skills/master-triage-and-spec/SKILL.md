@@ -19,9 +19,11 @@ description: >-
 ## Bước 1. Khám Nghiệm Hiện Trạng Siêu Tiết Kiệm Token
 
 Nếu `<WORKDIR>` đã có tài liệu hoặc mã nguồn, dùng công cụ nội tại thay vì đọc tràn lan:
-- Chạy `powershell -ExecutionPolicy Bypass -File "<MASTER_ROOT>\scripts\agent-toolkit.ps1" -Action shield -ProjectDir "<WORKDIR>"` (tạo lá chắn chống nạp file rác).
-- Chạy `... -Action skeleton -ProjectDir "<WORKDIR>"` (nắm toàn bộ cấu trúc thư mục, hàm/class/module chỉ với vài trăm token).
-- Chạy `... -Action audit -ProjectDir "<WORKDIR>"` (phát hiện sớm lộ secret, đường dẫn cứng và điểm nóng nợ kỹ thuật).
+- Dùng MCP `socratic_ops` (hoặc `node "<MASTER_ROOT>/engine/cli.mjs" <action> --project "<WORKDIR>"`, fallback Windows `agent-toolkit.ps1`):
+  - `shield` — bật lá chắn `.antigravityignore` và ẩn Git local.
+  - `skeleton` + `quick_outline` — nắm toàn bộ cấu trúc thư mục, symbol kèm số dòng chỉ với vài trăm token.
+  - `batch_search` — gom mọi truy vấn tìm kiếm/git chỉ đọc vào 1 lượt gọi.
+  - `audit` — phát hiện sớm lộ secret, đường dẫn cứng và điểm nóng nợ kỹ thuật.
 
 Xác định đúng 1 trong 4 bối cảnh thực tế (nếu thiếu thông tin cốt lõi, chỉ hỏi gọn **tối đa 1 lần**):
 1. **Ý tưởng / Khởi đầu mới (`IDEA / EARLY-STAGE`):** Kiểm chứng tính hữu dụng thực tế, đối chiếu 3–5 giải pháp hiện hữu ngoài đời (tìm nguồn thật, cấm bịa) để định vị giá trị khác biệt; chọn kiến trúc gọn nhẹ nhất.
@@ -51,7 +53,8 @@ Không rập khuôn máy móc quy tắc của dự án cũ sang dự án mới! 
 
 1. Khởi tạo/cập nhật 5 file trong `<WORKDIR>/.ai-memory/` đúng trần dòng tại `<MASTER_ROOT>/templates/memory-schemas.md` (đảm bảo đã ẩn trong `.git/info/exclude`).
 2. Thực hiện nhanh **Pre-Mortem**: tự chỉ ra 1–2 rủi ro thực tế lớn nhất có thể làm dự án thất bại và cách khóa chúng.
-3. Xuất báo cáo gọn súc tích cho Chủ dự án rồi **DỪNG CHỜ XÁC NHẬN**:
+3. **Kiểm Định Goldfish Ngữ Cảnh Trắng *(Cho Tác Vụ Tầng 3 / Kiến Trúc Lớn)*:** Trước khi trình duyệt với Chủ dự án, khởi chạy 1 **Research Subagent độc lập** (ngữ cảnh mới sạch tinh, không mang thiên kiến của cuộc trò chuyện trước) đọc `.ai-memory/02-CONTRACT.md`, `.ai-memory/04-DOMAIN-RULES.md` và mã nguồn/cấu hình hiện tại để soi điểm mù, giả định ngầm, trường hợp biên bị sót hoặc lệnh build/verify thiếu phạm vi, rồi vá vào hợp đồng trước khi báo cáo.
+4. Xuất báo cáo gọn súc tích cho Chủ dự án rồi **DỪNG CHỜ XÁC NHẬN**:
    - **1. Chẩn đoán bối cảnh & Giá trị trọn gói A -> Z**
    - **2. Hiện trạng / Điểm nghẽn / Baseline** *(nếu đã có code/tài liệu)*
    - **3. Hợp đồng Phạm vi:** *(Sống còn | Keo nối trải nghiệm | Cấm làm / Cắt bỏ)*

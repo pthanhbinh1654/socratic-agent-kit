@@ -1,5 +1,5 @@
 # PERSONAL MASTER PROMPT OS — Portable Universal Edition (ChatGPT / Claude / Gemini Web)
-*(Auto-compiled on 2026-12-09. Attach or paste this single file at the start of any Web AI session)*
+*(Auto-compiled on 2026-12-11. Attach or paste this single file at the start of any Web AI session)*
 
 ---
 

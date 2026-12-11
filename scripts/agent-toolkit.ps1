@@ -106,6 +106,39 @@ function Add-GitLocalExclude([string]$RepoPath, [string[]]$Entries) {
     return $true
 }
 
+function Get-WorkspaceFilesSafe([string]$RootPath, [string[]]$IgnoreDirNames, [string[]]$IncludeDotDirs = @()) {
+    $ignoreSet = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($d in $IgnoreDirNames) { [void]$ignoreSet.Add($d) }
+    foreach ($d in $IncludeDotDirs) { [void]$ignoreSet.Remove($d) }
+
+    $results = New-Object 'System.Collections.Generic.List[System.IO.FileInfo]'
+    $stack = New-Object 'System.Collections.Generic.Stack[string]'
+    $stack.Push($RootPath)
+    while ($stack.Count -gt 0) {
+        $dir = $stack.Pop()
+        try {
+            $di = New-Object System.IO.DirectoryInfo($dir)
+            foreach ($sub in $di.GetDirectories()) {
+                if ($sub.Attributes -band [System.IO.FileAttributes]::ReparsePoint) { continue }
+                if (-not $ignoreSet.Contains($sub.Name)) { $stack.Push($sub.FullName) }
+            }
+            foreach ($fi in $di.GetFiles()) {
+                [void]$results.Add($fi)
+            }
+        } catch {
+            Write-Verbose "Skipped unreadable directory: $dir"
+        }
+    }
+    return $results
+}
+
+$DefaultIgnoreDirNames = @(
+    '.git', '.master', '.prompt-kit', '.ai-memory', '.agents',
+    'node_modules', 'vendor', 'target', 'dist', 'build', 'out',
+    '.next', '.nuxt', '.output', '.turbo', '.venv', 'venv', 'env',
+    '__pycache__', 'coverage', '.nyc_output', '.cache', 'logs', 'tmp', 'temp', 'legacy'
+)
+
 # ==============================================================================
 # ACTION 0: BOOTSTRAP (Zero-Touch Self-Setup When AI Reads MASTER.md)
 # ==============================================================================
@@ -229,13 +262,14 @@ if ($Action -eq "bootstrap") {
 
     # 3. Lightweight AGENTS.md (and optional CLAUDE.md) for subsequent sessions
     $RouterContent = @'
+<!-- socratic-master-os-generated -->
 # Project AI Operating Instructions (Personal Master OS)
 
 Before planning, coding, refactoring, slimming down, or verifying anything in this workspace:
 1. Read Master OS Router: `{{MASTER_REF}}`
 2. Read Local Adaptive Memory: `.ai-memory/00-STATE.md`, `.ai-memory/01-MAP.md`, and `.ai-memory/04-DOMAIN-RULES.md`
 
-**Zero-Extension Token Discipline:** Use `agent-toolkit.ps1` (`skeleton`, `digest`, `audit`, `cleanroom`) and `.ai-memory/01-MAP.md` instead of brute-force reading the codebase. Synthesize and evolve project-specific rules inside `.ai-memory/04-DOMAIN-RULES.md`.
+**Zero-Extension Token Discipline:** Prefer `socratic_ops` (or `node engine/cli.mjs` / `agent-toolkit.ps1`) (`skeleton`, `digest`, `audit`, `cleanroom`), `batch_search`, `read_slices`, `apply_edits`, and `run_checks` instead of brute-force reading the codebase. Synthesize and evolve project-specific rules inside `.ai-memory/04-DOMAIN-RULES.md`.
 '@
     $RouterContent = $RouterContent.Replace('{{MASTER_REF}}', $MasterMdRef)
     $AgentsFile = Join-Path $ResolvedProject "AGENTS.md"
@@ -245,25 +279,32 @@ Before planning, coding, refactoring, slimming down, or verifying anything in th
         if (-not (Test-Path -LiteralPath $ClaudeFile)) { Write-Utf8NoBom -FilePath $ClaudeFile -Text $RouterContent }
     }
 
-    # 4. Native Antigravity SessionStart Hook (.agents/hooks.json)
+    # 4. Native Antigravity SessionStart Hook (.agents/hooks.json) — prefer portable Node.js loader
     $HooksJsonPath = Join-Path $ResolvedProject ".agents\hooks.json"
     if (-not (Test-Path -LiteralPath $HooksJsonPath)) {
         New-Item -ItemType Directory -Path (Join-Path $ResolvedProject ".agents") -Force | Out-Null
-        $HookScriptFull = (Join-Path $MasterRoot "scripts\session-hook.ps1").Replace('\', '\\')
-        $hooksJson = @"
-{
-  "master-session-memory": {
-    "enabled": true,
-    "SessionStart": [
-      {
-        "type": "command",
-        "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"$HookScriptFull\"",
-        "timeout": 5
-      }
-    ]
-  }
-}
-"@
+        $NodeHookFile = Join-Path $MasterRoot "engine\session-start.mjs"
+        $HookCmd = ""
+        if ((Test-Path -LiteralPath $NodeHookFile) -and ($null -ne (Get-Command node -ErrorAction SilentlyContinue))) {
+            $MasterPosix = $MasterRoot.Replace('\', '/')
+            $HookCmd = "node -e `"var f=require('fs'),p=require('path'),u=require('url'),r=0;for(var d of['.master','$MasterPosix','.']){var s=p.resolve(d,'engine','session-start.mjs');if(f.existsSync(s)){r=1;import(u.pathToFileURL(s).href).catch(function(){process.stdout.write('{}')});break;}}if(!r)process.stdout.write('{}')`""
+        } else {
+            $HookScriptFull = (Join-Path $MasterRoot "scripts\session-hook.ps1").Replace('\', '\\')
+            $HookCmd = "powershell -NoProfile -ExecutionPolicy Bypass -File `"$HookScriptFull`""
+        }
+        $hooksObj = [ordered]@{
+            "master-session-memory" = [ordered]@{
+                "enabled"      = $true
+                "SessionStart" = @(
+                    [ordered]@{
+                        "type"    = "command"
+                        "command" = $HookCmd
+                        "timeout" = 5
+                    }
+                )
+            }
+        }
+        $hooksJson = $hooksObj | ConvertTo-Json -Depth 6
         Write-Utf8NoBom -FilePath $HooksJsonPath -Text ($hooksJson + "`r`n")
     }
 
@@ -338,9 +379,7 @@ if ($Action -eq "skeleton") {
         Write-Output "Manifests: [None detected at root]"
     }
 
-    $allFiles = @(Get-ChildItem -LiteralPath $ResolvedProject -Recurse -File -Force -ErrorAction SilentlyContinue | Where-Object {
-        $relP = $_.FullName.Substring($ResolvedProject.Length)
-        ($relP -notmatch $ExcludedDirRegex) -and
+    $allFiles = @(Get-WorkspaceFilesSafe -RootPath $ResolvedProject -IgnoreDirNames $DefaultIgnoreDirNames | Where-Object {
         ($_.Length -lt 1048576) -and
         ($CodeExtensions -contains $_.Extension.ToLowerInvariant())
     })
@@ -515,18 +554,16 @@ if ($Action -eq "audit") {
     $WipMarkerRegex    = '\b(TODO|FIXME|HACK|XXX|MOCK_DATA)\b'
 
     $ScanExts = $CodeExtensions + $ConfigExtensions + @('.md')
-    $FilesToScan = @(Get-ChildItem -LiteralPath $ResolvedProject -Recurse -File -Force -ErrorAction SilentlyContinue | Where-Object {
-        $relCheck = $_.FullName.Substring($ResolvedProject.Length)
-        (($relCheck -like "\.ai-memory\*") -or ($relCheck -notmatch $ExcludedDirRegex)) -and
+    $FilesToScan = @(Get-WorkspaceFilesSafe -RootPath $ResolvedProject -IgnoreDirNames $DefaultIgnoreDirNames -IncludeDotDirs @('.ai-memory') | Where-Object {
         ($_.Length -lt 2097152) -and
         (($_.Name -like ".env*") -or ($ScanExts -contains $_.Extension.ToLowerInvariant()))
     })
 
     $SecretHits = 0; $PathHits = 0; $SmellHits = 0; $WipLocations = @()
-    $SelfScriptName = $MyInvocation.MyCommand.Name
+    $SkipToolFiles = @($MyInvocation.MyCommand.Name, 'toolkit.mjs', 'toolkit-gates.mjs')
 
     foreach ($f in $FilesToScan) {
-        if ($f.Name -ieq $SelfScriptName) { continue }
+        if ($SkipToolFiles -contains $f.Name) { continue }
         if ($f.Name -ieq ".env" -or $f.Name -like ".env.local*") { continue }
 
         $rel = $f.FullName.Substring($ResolvedProject.Length).TrimStart('\', '/')
@@ -540,6 +577,24 @@ if ($Action -eq "audit") {
         if ($isCodeFile -and ($lines.Count -gt 500)) {
             $SmellHits++
             Warn "God-file ($($lines.Count) lines > 500) in $rel - consider splitting module."
+        }
+
+        if ($isCodeFile) {
+            $rawLf = $lines -join "`n"
+            $mlCatchRx = [regex]'(?m)\bcatch\s*(?:\([^)]*\))?\s*\{\s*(?:/\*[\s\S]*?\*/\s*|//[^\n]*\n\s*)*\}'
+            foreach ($cm in $mlCatchRx.Matches($rawLf)) {
+                $SmellHits++
+                $lnNum = ($rawLf.Substring(0, $cm.Index) -split "`n").Count
+                Warn "Swallowed/empty exception handler in ${rel}:${lnNum}"
+            }
+            if ($ext -eq '.py') {
+                $pyExceptRx = [regex]'(?m)^[ \t]*except(?:\s+[^:\n]+)?:\s*\n[ \t]*pass\b'
+                foreach ($pm in $pyExceptRx.Matches($rawLf)) {
+                    $SmellHits++
+                    $lnNum = ($rawLf.Substring(0, $pm.Index) -split "`n").Count
+                    Warn "Swallowed/empty Python except:pass in ${rel}:${lnNum}"
+                }
+            }
         }
 
         for ($i = 0; $i -lt $lines.Count; $i++) {
@@ -568,10 +623,6 @@ if ($Action -eq "audit") {
                     Warn "Hardcoded personal user path in ${rel}:${no}"
                 }
                 if ($isCodeFile) {
-                    if ($ln -match $EmptyCatchRegex) {
-                        $SmellHits++
-                        Warn "Swallowed/empty exception handler in ${rel}:${no}"
-                    }
                     if ($ln -match $UnsafeExecRegex) {
                         if ($ln -notmatch '^\s*(#|//|\*)') {
                             $SmellHits++
@@ -634,10 +685,7 @@ if ($Action -eq "cleanroom") {
 
     $CmdExitCode = 0
     try {
-        $CleanExcludeRegex = '(\\|/)(\.git|\.master|\.prompt-kit|\.ai-memory|\.agents|node_modules|vendor|target|dist|build|out|\.next|\.venv|venv|env|__pycache__|coverage|\.cache|logs|tmp|temp)(\\|/|$)'
-        $SourceItems = @(Get-ChildItem -LiteralPath $ResolvedProject -Recurse -File -Force -ErrorAction SilentlyContinue | Where-Object {
-            $relClean = $_.FullName.Substring($ResolvedProject.Length)
-            ($relClean -notmatch $CleanExcludeRegex) -and
+        $SourceItems = @(Get-WorkspaceFilesSafe -RootPath $ResolvedProject -IgnoreDirNames $DefaultIgnoreDirNames | Where-Object {
             ($_.Name -ne ".env") -and
             ($_.Name -notlike ".env.local*") -and
             ($_.Name -notlike "*.log")
@@ -661,10 +709,12 @@ if ($Action -eq "cleanroom") {
             try {
                 $cmdOut = @(& powershell -NoProfile -ExecutionPolicy Bypass -Command $TestCommand 2>&1)
                 $CmdExitCode = if ($null -ne $LASTEXITCODE) { $LASTEXITCODE } else { 0 }
-                $maxOutLines = 50
-                $cmdOut | Select-Object -First $maxOutLines | ForEach-Object { Write-Host "  | $_" }
-                if ($cmdOut.Count -gt $maxOutLines) {
-                    Write-Host "  | ... ($($cmdOut.Count - $maxOutLines) lines truncated to save tokens)" -ForegroundColor Gray
+                if ($cmdOut.Count -le 50) {
+                    $cmdOut | ForEach-Object { Write-Host "  | $_" }
+                } else {
+                    $cmdOut | Select-Object -First 15 | ForEach-Object { Write-Host "  | $_" }
+                    Write-Host "  | ... ($($cmdOut.Count - 50) middle lines omitted to save tokens) ..." -ForegroundColor Gray
+                    $cmdOut | Select-Object -Last 35 | ForEach-Object { Write-Host "  | $_" }
                 }
                 if ($CmdExitCode -eq 0) {
                     Write-Host "[PASS] Cleanroom command succeeded (exit code 0)." -ForegroundColor Green
@@ -740,17 +790,27 @@ if ($Action -eq "pre-push") {
         }
 
         # 2. Forbidden / junk / secret-artifact tracked file check
-        $forbiddenRegex = '(?i)(^|/)(\.master/|\.ai-memory/|\.agents/hooks\.json$|AGENTS\.md$|\.antigravityignore$|node_modules/|\.venv/|venv/|__pycache__/|dist/|build/|test-results/|playwright-report/|\.vite/|\.pytest_cache/)|(\.db|\.sqlite3?|\.log)$'
+        $hasManifest = (Test-Path -LiteralPath (Join-Path $RepoRoot "package.json")) -or (Test-Path -LiteralPath (Join-Path $RepoRoot "plugin.json"))
+        $forbiddenRegex = '(?i)(^|/)(\.master/|\.ai-memory/|\.agents/hooks\.json$|\.antigravityignore$|node_modules/|\.venv/|venv/|__pycache__/|test-results/|playwright-report/|\.vite/|\.pytest_cache/)|(\.db|\.sqlite3?|\.log)$'
+        $buildDirRegex = '(?i)(^|/)(dist|build)/'
         $badTracked = @()
+        $warnBuildTracked = @()
         $oversizedFiles = @()
         foreach ($tf in $trackedFiles) {
             if ([string]::IsNullOrWhiteSpace($tf)) { continue }
             $norm = $tf.Replace('\', '/')
             $isEnvSecret = ($norm -match '(?i)(^|/)\.env(\.|$)') -and ($norm -notmatch '(?i)\.env\.(example|sample|template)$')
+            $fullTf = Join-Path $RepoRoot ($norm -replace '/', '\')
             if ($isEnvSecret -or ($norm -match $forbiddenRegex)) {
                 $badTracked += $norm
+            } elseif ($norm -eq 'AGENTS.md' -and (Test-Path -LiteralPath $fullTf -PathType Leaf)) {
+                $headText = [System.IO.File]::ReadAllText($fullTf, [System.Text.Encoding]::UTF8)
+                if ($headText -match 'socratic-master-os-generated|Read Master OS Router:') {
+                    $badTracked += $norm
+                }
+            } elseif (($norm -match $buildDirRegex) -and ($norm -ne 'dist/PORTABLE-WEB-MASTER.md')) {
+                if ($hasManifest) { $warnBuildTracked += $norm } else { $badTracked += $norm }
             }
-            $fullTf = Join-Path $RepoRoot ($norm -replace '/', '\')
             if (Test-Path -LiteralPath $fullTf -PathType Leaf) {
                 $fLen = (Get-Item -LiteralPath $fullTf).Length
                 if ($fLen -gt 10MB) {
@@ -765,6 +825,10 @@ if ($Action -eq "pre-push") {
             }
         } else {
             Write-Host "[PASS] Tracked file hygiene clean ($($trackedFiles.Count) project files, 0 forbidden/junk/.env/.master leaks)." -ForegroundColor Green
+        }
+        foreach ($wb in $warnBuildTracked) {
+            Write-Host "[WARN] Build artifact tracked in Git (verify intentional): $wb" -ForegroundColor Yellow
+            $PreWarns++
         }
         foreach ($ov in $oversizedFiles) {
             Write-Host "[WARN] Large tracked file (>10 MB): $ov — consider Git LFS or stripping before push." -ForegroundColor Yellow
@@ -784,6 +848,7 @@ if ($Action -eq "pre-push") {
         $ppLeakHits = 0
         foreach ($tf in $trackedFiles) {
             $norm = $tf.Replace('\', '/')
+            if ($norm -eq 'scripts/agent-toolkit.ps1' -or $norm -eq 'engine/tools/toolkit-gates.mjs') { continue }
             if (($norm -notmatch $textExtRegex) -or ($norm -match $skipLockRegex)) { continue }
             $fullTf = Join-Path $RepoRoot ($norm -replace '/', '\')
             if (-not (Test-Path -LiteralPath $fullTf -PathType Leaf)) { continue }
@@ -791,7 +856,7 @@ if ($Action -eq "pre-push") {
             foreach ($ln in (Get-Content -LiteralPath $fullTf -Encoding UTF8 -ErrorAction SilentlyContinue)) {
                 $lineNo++
                 foreach ($pat in $ppLeakPatterns) {
-                    if ($ln -match $pat.Regex) {
+                    if ($ln -match $pat.Regex -and $ln -notmatch 'Regex\s*=') {
                         Write-Host "[FAIL] Potential secret/privacy leak ($($pat.Name)) in ${norm}:$lineNo (VALUE REDACTED)" -ForegroundColor Red
                         $ppLeakHits++
                         $PreFails++

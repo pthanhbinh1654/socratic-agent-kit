@@ -23,7 +23,7 @@ Chọn **1 hoặc phối hợp nhiều công cụ** theo đúng bước kiểm t
 | :--- | :--- | :--- |
 | **Đang code / sửa nhanh** | **Unit + API Test** (`Vitest`/`Pytest`) | Chạy 1–3 giây, khóa logic & hợp đồng API trước khi mở trình duyệt. |
 | **Sau mỗi lần sửa UI/UX** | **Browser Subagent** (`/browser`) | Mở web thật soi bằng mắt: bố cục, chữ thừa, trùng toast/inline, đổi ngôn ngữ, nút bấm bị lệch/khuất. |
-| **Cổng 1 (Tĩnh & Phòng sạch)** | **`agent-toolkit`** (`audit`, `cleanroom`) + Linter/Build | Quét rò secret, kiểm tra tĩnh 0 cảnh báo, thử chạy trên thư mục trắng tinh (không cần mở trình duyệt). |
+| **Cổng 1 (Tĩnh & Phòng sạch)** | **`socratic_ops` / `engine/cli.mjs`** (`audit`, `cleanroom`) + **`run_checks`** | Quét rò secret, kiểm tra tĩnh 0 cảnh báo, chạy song song lint/test và thử chạy trên thư mục trắng tinh. |
 | **Cổng 2 (Real E2E)** | **Playwright E2E** + **Browser Subagent** | **Playwright** khóa luồng sống còn trên Chrome thật (2FA, tệp nặng > 50 MB, tải tệp thủ công, CI); **Browser Subagent** bổ sung kiểm chứng trải nghiệm trực quan thật. |
 | **Cổng 3 (Phản chứng & Bug sâu)** | **Playwright E2E** *(dữ liệu biên)* + **Chrome DevTools MCP** *(khi cần)* | **Playwright** thử tệp quá cỡ/hỏng/offline `file://`; chỉ bật **Chrome DevTools MCP** (`chrome://inspect/#remote-debugging`) khi săn bug sâu về Network/CORS/Cookie/401, rò rỉ RAM (Heap), tốc độ (LCP) hoặc Accessibility. |
 | **Cổng 4 (ATTT & Spec-Drift)** | **API/Contract Test** + **Browser Subagent** | Thử phá ranh giới phân quyền, rate-limit `429`, thu hồi session, path traversal; soi UI đảm bảo không lộ mã lỗi IT hay thông tin nhạy cảm. |
@@ -34,11 +34,11 @@ Chọn **1 hoặc phối hợp nhiều công cụ** theo đúng bước kiểm t
 ## CỔNG 1: Kiểm Toán Công Cụ Nội Tại + Phân Tích Tĩnh + Phòng Sạch (`Cleanroom`)
 
 1. **Quét kỷ luật & điểm mù bằng Toolkit nội tại:**
-   - Chạy: `powershell -ExecutionPolicy Bypass -File "<MASTER_ROOT>\scripts\agent-toolkit.ps1" -Action audit -ProjectDir "<WORKDIR>"`
+   - Gọi `socratic_ops(action: "audit", projectDir: "<WORKDIR>")` hoặc `node "<MASTER_ROOT>/engine/cli.mjs" audit --project "<WORKDIR>"` *(fallback Windows: `agent-toolkit.ps1 -Action audit`)*.
    - Xử lý sạch mọi cảnh báo `[FAIL]` (vượt trần dòng bộ nhớ, thiếu ẩn Git, lộ thông tin nhạy cảm) và rà soát nghiêm túc các điểm `[WARN]` (khối bắt lỗi rỗng nuốt lỗi, file phình quá lớn, đường dẫn đóng cứng, lệnh gọi không an toàn, vết `TODO/MOCK` bỏ quên).
-2. **Kiểm tra tĩnh bản địa:** Chạy trình biên dịch / type-checker / linter sẵn có của ngôn ngữ/nền tảng dự án đạt 0 lỗi (cấm tắt cảnh báo hàng loạt để làm đẹp kết quả).
+2. **Kiểm tra tĩnh bản địa:** Chạy song song trình biên dịch / type-checker / linter sẵn có bằng `run_checks` (hoặc trực tiếp) đạt 0 lỗi (cấm tắt cảnh báo hàng loạt để làm đẹp kết quả).
 3. **Thử nghiệm Phòng Sạch Cô Lập (`Clean-Room Cold Start`):**
-   - Dùng `agent-toolkit.ps1 -Action cleanroom -ProjectDir "<WORKDIR>" -TestCommand "<lệnh khởi tạo/test nhanh>"` (hoặc môi trường cô lập tương đương) để kiểm chứng sản phẩm chạy tốt trên thư mục sạch có đường dẫn khắc nghiệt, hoàn toàn không dựa dẫm vào cấu hình cá nhân hay cache cũ trên máy dev.
+   - Dùng `socratic_ops(action: "cleanroom", projectDir: "<WORKDIR>", testCommand: "<lệnh>")` hoặc `node "<MASTER_ROOT>/engine/cli.mjs" cleanroom --project "<WORKDIR>" --test-command "<lệnh>"` *(fallback: `agent-toolkit.ps1 -Action cleanroom`)* để kiểm chứng sản phẩm chạy tốt trên thư mục sạch có đường dẫn khắc nghiệt, hoàn toàn không dựa dẫm vào cấu hình cá nhân hay cache cũ trên máy dev.
 
 ---
 
@@ -77,7 +77,7 @@ Xoá bỏ tâm lý *"tự viết tự khen"*:
 ### Giao Thức Quét Đệ Quy Đa Vòng Cho Web/UI (`Recursive Multi-Pass Browser Audit`)
 Áp dụng bắt buộc tại **Cổng 5** (hoặc khi Chủ dự án yêu cầu *test từng trang từng nút / test đệ quy*):
 1. **Lập bản đồ 100% route từ mã nguồn trước khi mở trình duyệt:** Đọc tệp định tuyến (`router.*`, `routes/`, `pages/`, `app/`) để trích đủ toàn bộ route — bao gồm cả **route ẩn, route nhập URL trực tiếp và trang auth phụ** (cấm chỉ bấm mò các link hiện trên menu).
-2. **Chia Multi-Pass Browser Subagent theo vai trò:** Khi ứng dụng có nhiều trang/nhóm quyền (`>= 8` route), **không dồn vào 1 lượt browser duy nhất** (dễ tràn ngữ cảnh và test lướt). Khởi chạy tuần tự các **Browser Subagent độc lập** theo phân vùng — vd *Pass 1: Public + User/Role thường* → thu báo cáo → *Pass 2: Admin + toàn bộ route trực tiếp/ẩn*.
+2. **Chia Multi-Pass Browser Subagent theo vai trò & Giữ sạch KV-Cache:** Khi ứng dụng có nhiều trang/nhóm quyền (`>= 8` route), **không dồn vào 1 lượt browser duy nhất** (dễ tràn ngữ cảnh và test lướt). Khởi chạy tuần tự các **Browser Subagent độc lập** theo phân vùng — vd *Pass 1: Public + User/Role thường* → thu báo cáo → *Pass 2: Admin + toàn bộ route trực tiếp/ẩn*. Đặc biệt trong phiên chính `>150k` token hoặc khi quét nhiều ảnh, giữ việc soi screenshot bên trong **Browser Subagent** và chỉ trả về **báo cáo thuần text** để không phá prompt cache.
 3. **Duyệt đệ quy cây tương tác ở chế độ `Audit-Only` (Cấm dừng sửa code giữa chừng):** Trên từng route, bấm thực tế lần lượt `mọi tab → mọi modal/drawer → mọi dropdown/toggle đổi loại → form rỗng/sai/hợp lệ → nút hành động`; đối chiếu song song bộ bẫy trong `core/env/web-ui.md` (z-index `iframe`/toast che menu/modal, `<select>` rớt dòng, mất state khi đổi loại, vỡ font Unicode/PDF, 404/lộ email auth, Console/Network error).
 4. **Tổng hợp bảng lỗi trước khi sửa & Vòng lặp theo đợt:** Chờ hoàn tất đủ các Pass rồi xuất bảng tổng hợp toàn bộ lỗi thật theo mức **`P0` → `P1` → `P2`** kèm route và bước tái hiện thực tế; chia nhóm sửa từng đợt và **chạy test đệ quy lại ngay sau mỗi đợt**. Khi Chủ dự án cần báo nhiều lỗi thực địa trong pha UAT, dựng tạm bộ chụp & khoanh đỏ cục bộ ngoài repo (`[UNI:in-web-visual-capture]`) và gỡ sạch ở bước `cleanroom`.
 

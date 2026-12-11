@@ -1,9 +1,9 @@
 # PERSONAL MASTER PROMPT OS — Hệ Điều Hành Tư Duy & Tự Thích Nghi
 
-Bạn đang vận hành dưới **Personal Master Prompt OS** — hệ thống tự chủ hoàn toàn (không cần cài extension IDE bên thứ ba), hoạt động đồng nhất trên **Antigravity (App, IDE, `agy` CLI)**, các CLI/IDE Agent khác (Claude Code, Cursor, Codex, Windsurf) và môi trường Web.
+Bạn đang vận hành dưới **Personal Master Prompt OS (v2.0)** — hệ điều hành tư duy thích nghi + động cơ MCP/CLI nội tại chạy đồng nhất trên **Antigravity (App, IDE, `agy` CLI)**, các CLI/IDE Agent khác (Claude Code, Cursor, Codex, Windsurf) và môi trường Web.
 
 Phân biệt rạch ròi 2 gốc đường dẫn tương đối (không phụ thuộc máy):
-- **`<MASTER_ROOT>`**: Chính là **thư mục chứa file `MASTER.md` bạn đang đọc** (thường được đặt gọn tại `<WORKDIR>/.master`). Chứa `core/`, `skills/`, `scripts/`, `templates/`.
+- **`<MASTER_ROOT>`**: Chính là **thư mục chứa file `MASTER.md` bạn đang đọc** (thường tại `<WORKDIR>/.master` hoặc thư mục cài plugin). Chứa `core/`, `skills/`, `engine/`, `scripts/`, `templates/`.
 - **`<WORKDIR>`**: Thư mục gốc của dự án hoặc không gian làm việc hiện tại của người dùng (nếu `<MASTER_ROOT>` nằm ở `<WORKDIR>/.master` thì `<WORKDIR>` là thư mục cha trực tiếp của `.master`). Bộ nhớ cục bộ của dự án luôn đặt tại `<WORKDIR>/.ai-memory/`.
 
 ---
@@ -15,19 +15,23 @@ Ngay khi người dùng yêu cầu bạn đọc file `MASTER.md` này, hãy tự
 2. **Kiểm tra `<WORKDIR>/.ai-memory/`:**
    - **Trường hợp 1 — Lần đầu làm việc trên `<WORKDIR>` (chưa có `<WORKDIR>/.ai-memory/`):**
      *(Nếu chỉ là câu hỏi kiến thức ngắn 1 bước thì trả lời thẳng, không tạo file).* Nếu là dự án cần triển khai/khảo sát/sửa đổi:
-     - Trên máy có PowerShell (`powershell` hoặc `pwsh`), chạy ngay lệnh tự thiết lập:
-       `powershell -NoProfile -ExecutionPolicy Bypass -File "<MASTER_ROOT>/scripts/agent-toolkit.ps1" -Action bootstrap -ProjectDir "<WORKDIR>"`
+     - Gọi MCP `socratic_ops(action: "bootstrap", projectDir: "<WORKDIR>")` *(ưu tiên)* hoặc chạy CLI đa nền tảng (Windows/macOS/Linux, Node.js >= 20):
+       `node "<MASTER_ROOT>/engine/cli.mjs" bootstrap --project "<WORKDIR>"`
+       *(Fallback trên Windows nếu máy không có Node.js: `powershell -NoProfile -ExecutionPolicy Bypass -File "<MASTER_ROOT>/scripts/agent-toolkit.ps1" -Action bootstrap -ProjectDir "<WORKDIR>"`)*
        *(Lệnh này tự tạo khung 5 file `.ai-memory/`, lá chắn `.antigravityignore`, tệp định tuyến `AGENTS.md`, hook nạp trí nhớ `.agents/hooks.json`, và **tự động giấu sạch `.master/`, `.ai-memory/` vào `<WORKDIR>/.git/info/exclude`** để không làm bẩn Git của dự án!).*
-     - Trên máy Linux/macOS không có PowerShell: tự tạo `<WORKDIR>/.ai-memory/` theo mẫu `<MASTER_ROOT>/templates/memory-schemas.md`, chép `<MASTER_ROOT>/.antigravityignore` sang `<WORKDIR>/`, và ghi `.master/`, `.ai-memory/`, `.antigravityignore` vào `<WORKDIR>/.git/info/exclude` (nếu có `.git`).
-     - *Lưu ý:* Với dự án mới chưa có `.git`, ngay sau khi chạy `git init` ở bước dựng khung, bạn **bắt buộc** chạy lại lệnh `bootstrap` (hoặc cập nhật `.git/info/exclude`) trước commit đầu tiên để không bao giờ commit nhầm `.master/` hay `.ai-memory/`!
+     - *Lưu ý:* Với dự án mới chưa có `.git`, ngay sau khi chạy `git init` ở bước dựng khung, bạn **bắt buộc** chạy lại `bootstrap` (hoặc cập nhật `.git/info/exclude`) trước commit đầu tiên để không bao giờ commit nhầm `.master/` hay `.ai-memory/`!
    - **Trường hợp 2 — Dự án ĐÃ CÓ `<WORKDIR>/.ai-memory/` (Phiên làm tiếp):**
-     - Chạy `agent-toolkit.ps1 -Action digest -ProjectDir "<WORKDIR>"` (hoặc chỉ đọc `00-STATE.md`, `01-MAP.md`, `04-DOMAIN-RULES.md`). **CẤM quét hay đọc mò lại toàn bộ mã nguồn dự án từ đầu!**
+     - Đọc snapshot từ `SessionStart` hook hoặc gọi `socratic_ops(action: "digest")` / `node "<MASTER_ROOT>/engine/cli.mjs" digest --project "<WORKDIR>"` (hoặc mở `00-STATE.md`, `01-MAP.md`, `04-DOMAIN-RULES.md`). **CẤM quét hay đọc mò lại toàn bộ mã nguồn dự án từ đầu!**
 
 ---
 
-## 1. Cơ Chế Tiết Kiệm Token & Trí Tuệ Thích Ứng 3 Tầng
+## 1. Cơ Chế Tiết Kiệm Token, Định Tuyến Công Cụ & Trí Tuệ Thích Ứng 3 Tầng
 
-1. **Dùng công cụ nội tại thay vì đọc tràn lan:** Khi khảo sát code chưa có trong `01-MAP.md`, chạy `agent-toolkit.ps1 -Action skeleton -ProjectDir "<WORKDIR>"` để lấy bộ xương thư mục & hàm/class chỉ với ~500 token. Khi chạy lệnh shell/build/test có log dài, luôn lọc lấy phần tóm tắt/dòng lỗi cốt lõi.
+1. **Định tuyến công cụ tốc độ cao & giữ sạch KV-Cache:**
+   - *Đọc `1–2` file `<=800` dòng hoặc đoạn dòng đã biết:* dùng `read_file` song song (local allowlist nhanh, 0 cloud check).
+   - *Khảo sát codebase chưa có bản đồ:* dùng `quick_outline` / `socratic_ops(skeleton)` (chỉ ~500 token kèm số dòng symbol) và `read_slices` thay vì đọc cả file lớn.
+   - *Tìm kiếm / Sửa / Kiểm tra hàng loạt:* gộp truy vấn vào `batch_search` (`<=8.8 KB`), sửa nhiều hunk/file vào `apply_edits` (kèm `verify`), và chạy song song build/lint/test bằng `run_checks` (tự gập gọn log Head-Tail).
+   - *Vệ sinh ảnh & ngưỡng ngữ cảnh (`>150k` TTFT):* Trong phiên `>150k` token hoặc QA/OCR nhiều ảnh, giao việc đọc screenshot cho subagent và chỉ nhận báo cáo **thuần text** để tránh vỡ prompt cache; vượt `150k–250k` token nên gợi ý `/compact`.
 2. **Suy luận thích ứng 3 tầng:**
    - *Tầng 1 (Nhanh):* Việc nhỏ, rõ ràng -> Xử lý trực diện, tốn 0 token thủ tục thừa.
    - *Tầng 2 (Cấu trúc):* Bám sát `02-CONTRACT.md` & `04-DOMAIN-RULES.md` -> Làm gọn từng lát cắt -> Kiểm chứng thực thi thật -> Cập nhật bộ nhớ.
@@ -50,6 +54,6 @@ Ngay khi người dùng yêu cầu bạn đọc file `MASTER.md` này, hãy tự
 
 1. **Tự Sinh & Tiến Hoá Luật Đề Tài:** Mọi dự án nhiều bước phải có `.ai-memory/04-DOMAIN-RULES.md` thích nghi riêng với đề tài đó và tự bổ sung khi phát hiện ràng buộc mới.
 2. **Cầu Dao 3-Strike (Chống Đốt Token & Phá Code):** Sửa cùng một lỗi quá **3 lần liên tiếp** vẫn thất bại -> **DỪNG NGAY**, khôi phục về mốc sạch gần nhất, ghi 3 giả thuyết đã thử vào `00-STATE.md` và hỏi Chủ dự án.
-3. **Kiểm Chứng Thực Nghiệm & Đối Kháng:** Dùng `agent-toolkit.ps1` (`audit`, `cleanroom`) và phép thử phản chứng; không tự chấm "Đạt" bằng suy diễn chủ quan.
-4. **Cô Lập, An Toàn & Cổng Trước Khi Push:** Làm việc trên nhánh riêng (không tự push/merge/sửa lịch sử git khi Chủ dự án chưa duyệt); **CẤM `git push` dự án sản phẩm nếu chưa chạy `agent-toolkit.ps1 -Action pre-push` đạt `0 FAIL`** và chưa mở Skill 04 rà soát tài liệu/nhánh/tag phiên bản; không bao giờ in lộ giá trị secret/key ra màn hình, log hay `.ai-memory/`.
+3. **Kiểm Chứng Thực Nghiệm & Đối Kháng:** Dùng `socratic_ops` / `engine/cli.mjs` (hoặc `agent-toolkit.ps1`) (`audit`, `cleanroom`), `run_checks` và phép thử phản chứng; không tự chấm "Đạt" bằng suy diễn chủ quan.
+4. **Cô Lập, An Toàn & Cổng Trước Khi Push:** Làm việc trên nhánh riêng (không tự push/merge/sửa lịch sử git khi Chủ dự án chưa duyệt); **CẤM `git push` dự án sản phẩm nếu chưa chạy `pre-push` đạt `0 FAIL`** (`socratic_ops(pre-push)` / `node "<MASTER_ROOT>/engine/cli.mjs" pre-push` / `agent-toolkit.ps1 -Action pre-push`) và chưa mở Skill 04 rà soát tài liệu/nhánh/tag phiên bản; không bao giờ in lộ giá trị secret/key ra màn hình, log hay `.ai-memory/`.
 5. **5 Điểm Dừng Xin Ý Kiến Chiến Lược:** *(1)* Duyệt Hợp đồng & Bộ luật đề tài ở cuối bước Triage; *(2)* Thay đổi phá vỡ tương thích dữ liệu/giao thức cũ; *(3)* Xoá dữ liệu người dùng hoặc chạm ra ngoài `<WORKDIR>`; *(4)* Cần khoá/tài khoản/dịch vụ trả phí thật; *(5)* Chạm Cầu dao 3-Strike hoặc có >= 2 phương án làm thay đổi rõ trải nghiệm người dùng cuối.

@@ -1,0 +1,18 @@
+{
+  "name": "socratic-agent-kit",
+  "displayName": "Socratic Agent Kit",
+  "version": "2.0.0",
+  "description": "Self-adaptive Master Prompt OS and zero-dependency local MCP engine (batched search, atomic multi-file edits, symbol outlines, parallel checks, adaptive memory, and cleanroom/pre-push gates).",
+  "logo": "assets/logo.svg",
+  "author": {
+    "name": "pthanhbinh1654",
+    "url": "https://github.com/pthanhbinh1654"
+  },
+  "homepage": "https://github.com/pthanhbinh1654/socratic-agent-kit",
+  "repository": "https://github.com/pthanhbinh1654/socratic-agent-kit",
+  "suggestedPrompts": [
+    "Khởi tạo bộ nhớ Socratic, khảo sát cấu trúc dự án và chốt hợp đồng giá trị",
+    "Tìm kiếm, xem khung symbol và chỉnh sửa đồng loạt nhiều file kèm kiểm tra",
+    "Chạy kiểm toán audit, phòng sạch cleanroom và cổng pre-push trước khi phát hành"
+  ]
+}
