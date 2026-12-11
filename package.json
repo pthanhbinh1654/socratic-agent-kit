@@ -17,5 +17,5 @@
     "validate": "agy plugin validate --strict ."
   },
   "author": "pthanhbinh1654",
-  "license": "MIT"
+  "license": "Apache-2.0"
 }
