@@ -323,6 +323,7 @@ export function runPrePush(projectDir) {
   else pass("Working tree is clean.");
 
   const hasManifest = fs.existsSync(path.join(repoRoot, "package.json")) || fs.existsSync(path.join(repoRoot, "plugin.json"));
+  const isMasterRepo = fs.existsSync(path.join(repoRoot, "MASTER.md")) && fs.existsSync(path.join(repoRoot, "core", "GLOBAL-LESSONS.md"));
   const hardForbiddenRe = /(?:^|\/)(?:\.master\/|\.ai-memory\/|\.agents\/hooks\.json$|\.antigravityignore$|node_modules\/|\.venv\/|venv\/|__pycache__\/|test-results\/|playwright-report\/|\.vite\/|\.pytest_cache\/)|(?:\.db|\.sqlite3?|\.log)$/i;
   const buildDirRe = /(?:^|\/)(?:dist|build)\//i;
   const badTracked = [];
@@ -330,7 +331,9 @@ export function runPrePush(projectDir) {
   const oversized = [];
 
   for (const tf of trackedFiles) {
-    if (hardForbiddenRe.test(tf)) {
+    if (tf === ".antigravityignore" && isMasterRepo) {
+      // Template .antigravityignore belongs to Master OS repository itself
+    } else if (hardForbiddenRe.test(tf)) {
       badTracked.push(tf);
     } else if (tf === "AGENTS.md") {
       const full = path.join(repoRoot, tf);

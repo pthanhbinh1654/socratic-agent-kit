@@ -791,6 +791,7 @@ if ($Action -eq "pre-push") {
 
         # 2. Forbidden / junk / secret-artifact tracked file check
         $hasManifest = (Test-Path -LiteralPath (Join-Path $RepoRoot "package.json")) -or (Test-Path -LiteralPath (Join-Path $RepoRoot "plugin.json"))
+        $isMasterRepo = (Test-Path -LiteralPath (Join-Path $RepoRoot "MASTER.md")) -and (Test-Path -LiteralPath (Join-Path $RepoRoot "core\GLOBAL-LESSONS.md"))
         $forbiddenRegex = '(?i)(^|/)(\.master/|\.ai-memory/|\.agents/hooks\.json$|\.antigravityignore$|node_modules/|\.venv/|venv/|__pycache__/|test-results/|playwright-report/|\.vite/|\.pytest_cache/)|(\.db|\.sqlite3?|\.log)$'
         $buildDirRegex = '(?i)(^|/)(dist|build)/'
         $badTracked = @()
@@ -801,7 +802,9 @@ if ($Action -eq "pre-push") {
             $norm = $tf.Replace('\', '/')
             $isEnvSecret = ($norm -match '(?i)(^|/)\.env(\.|$)') -and ($norm -notmatch '(?i)\.env\.(example|sample|template)$')
             $fullTf = Join-Path $RepoRoot ($norm -replace '/', '\')
-            if ($isEnvSecret -or ($norm -match $forbiddenRegex)) {
+            if (($norm -eq '.antigravityignore') -and $isMasterRepo) {
+                # Template .antigravityignore belongs to Master OS repository itself
+            } elseif ($isEnvSecret -or ($norm -match $forbiddenRegex)) {
                 $badTracked += $norm
             } elseif ($norm -eq 'AGENTS.md' -and (Test-Path -LiteralPath $fullTf -PathType Leaf)) {
                 $headText = [System.IO.File]::ReadAllText($fullTf, [System.Text.Encoding]::UTF8)
