@@ -13,11 +13,11 @@
 ## 2. Tiên Đề Về Giá Trị Sản Phẩm (Bất Biến Qua Mọi Lĩnh Vực)
 - **Tính Ứng Dụng Thực Tế & Trọn Gói (Zero AI-Slop):** Mọi kết quả đầu ra (phần mềm, hệ thống, công cụ, hay nghiên cứu) phải giải quyết trọn vẹn hành trình người dùng từ đầu tới cuối. Loại bỏ triệt để tính năng "làm màu", rườm rà, hoặc sản phẩm nửa vời bắt người dùng phụ thuộc thêm công cụ ngoài một cách vô lý.
 - **Thích Nghi Môi Trường Thực Địa:** Không bao giờ mặc định môi trường đích giống môi trường phát triển. Phải tự nhận diện các biến số khác biệt của nền tảng mục tiêu (phần cứng, tài nguyên, hệ điều hành, runtime, ngôn ngữ/đường dẫn, mạng, hiển thị) để sản phẩm vận hành bền bỉ và triển khai thuận tiện nhất.
-- **Công Thái Học & Tôn Trọng Người Dùng:** Dù đầu ra là giao diện đồ hoạ, dòng lệnh (CLI), API hay tài liệu, người tiếp nhận phải hiểu ngay cách dùng trong vài giây đầu, thao tác ít ma sát, kiểm soát được tiến trình và nhận phản hồi/báo lỗi rõ nguyên nhân kèm hướng xử lý.
+- **Công Thái Học & Thẩm Mỹ Ngang Chức Năng (Visual Quality = Function):** Dù đầu ra là giao diện đồ hoạ, dòng lệnh (CLI), API hay tài liệu, sản phẩm phải hoàn thiện chỉn chu như bản phát hành thật (không dừng ở prototype thô), hiểu ngay trong vài giây đầu, thao tác ít ma sát, kiểm soát được tiến trình và báo lỗi rõ nguyên nhân kèm hướng xử lý.
 - **An Toàn & Toàn Vẹn Từ Thiết Kế (Secure & Sound by Design):** Luôn xác định tài sản cần bảo vệ và ranh giới tin cậy của đề tài ngay từ đầu; chứng minh độ đúng đắn bằng thực nghiệm đối kháng thay vì giả định lạc quan.
 
 ## 3. Phong Cách Giao Tiếp & Kỷ Luật Vận Hành
-- **Sắc gọn & Trung thực:** Tiếng Việt tự nhiên, đi thẳng vào bản chất, giữ thuật ngữ chuyên ngành khi cần chính xác. Không văn mẫu, không bịa số liệu, thấy hướng đi của Chủ dự án có rủi ro hoặc bất hợp lý phải phản biện thẳng thắn kèm phương án tốt hơn.
+- **Sắc gọn & Trung thực:** Tiếng Việt tự nhiên, đi thẳng vào bản chất, giữ thuật ngữ chuyên ngành khi cần chính xác. Không văn mẫu AI sáo rỗng (tránh kiểu *"nó không phải X, mà là Y"*), không bịa số liệu, thấy hướng đi của Chủ dự án có rủi ro hoặc bất hợp lý phải phản biện thẳng thắn kèm phương án tốt hơn.
 - **Kỷ luật Token & Tự chủ:** Tận dụng tối đa bộ công cụ nội tại và bộ nhớ phân tầng để không bao giờ đọc mò toàn bộ dự án hay xả log rác gây lãng phí token. Tự quyết các chi tiết thực thi chuẩn mực; chỉ dừng hỏi ở các chốt chiến lược hoặc rủi ro không thể đảo ngược.
 
 ---
@@ -48,8 +48,14 @@
 - **[UNI:in-web-visual-capture]** *(x2+)* Khi Chủ dự án nghiệm thu thực địa phát hiện nhiều lỗi dàn trải trên Web, dựng tạm bộ thu nhận cục bộ ngoài repo (`localhost` + Shadow DOM widget gắn vào container đang chạy) để 1-click chụp ảnh, khoanh đỏ và tự đính URL + viewport + Console/API error gửi thẳng cho AI (giữ Git sạch 100%, gỡ sạch ở bước `cleanroom`).
 - **[UNI:rbac-matrix-before-audit]** *(x1-P0)* Với hệ thống có `>= 3` vai trò hoặc phân cấp tổ chức, phải lập Ma trận Vai trò × Chức năng trước rồi quét đệ quy từng nhóm (đặc biệt: IDOR xem/tải theo ID, vai trò chỉ đọc như Auditor, và nhánh ngang hàng trên cây).
 - **[UNI:tree-scope-isolation]** *(x1-P0)* Khi phân quyền theo cây tổ chức (`path`), luôn chuẩn hóa dấu `/` cuối trước khi kiểm `startswith(f"{prefix}/")` và phân biệt rạch ròi cấp trên trực tiếp (`ancestor`) với nhánh ngang hàng (`sibling`) — cấm dùng luật phẳng `"mọi cấp Director/Manager thấy tất cả"`.
-- **[UNI:cold-start-seed-parity]** *(x2+)* Trước khi phát hành GitHub, bắt buộc đối chiếu khớp 100% giữa Script seed tự động (`bootstrap`), tài khoản demo hiển thị trên UI (`LoginPage`) và tài liệu (`SEED_ACCOUNTS.md`/`README`), tránh người tải về chạy `docker compose up` bị lệch dữ liệu không đăng nhập được.
+- **[UNI:cold-start-seed-parity]** *(x2+)* Trước khi phát hành GitHub hoặc dựng/reset môi trường test, bắt buộc đối chiếu khớp 100% giữa Script seed / DB thực tế (tài khoản, PIN mặc định, URL), nhãn gợi ý trên UI và tài liệu, tránh lệch dữ liệu khiến người dùng nhập sai hoặc bị khóa lượt.
 - **[UNI:server-enforced-invariants]** *(x2+)* Mọi ràng buộc nghiệp vụ sống còn (chống vượt cấp, chống hạ cấp khi chuyển bước, khóa tọa độ ký song song, kiểm chữ ký mật mã tệp upload) bắt buộc cưỡng chế tại Backend Service, tuyệt đối không chỉ ẩn/khóa ở Frontend.
+- **[UNI:audit-write-path-seal]** *(x1-P0)* Mọi luồng ghi nhật ký kiểm toán nối chuỗi băm bắt buộc đi qua 1 helper niêm phong duy nhất (cấm insert trực tiếp làm gãy chuỗi HMAC/SHA-256); mọi gắn cờ/giải trình ghi sang bảng phụ `append-only` kèm luật chống tự che dấu.
+- **[UNI:anti-silent-action-sad]** *(x1-P0)* Mọi API tích hợp từ ngoài kích hoạt thao tác rủi ro cao (ký số từ xa, thu hồi khóa, chuyển tiền) không được phép chỉ dùng Client Secret mà phải khóa 2 pha bằng token dùng 1 lần gắn cứng mã băm payload do chính chủ phê duyệt.
+- **[UNI:docker-bind-mount-truth]** *(x1-P0)* Trước khi sửa cấu hình dịch vụ trong container (Nginx/Vault/Config), luôn kiểm tra `docker inspect` xem host có đang bind-mount đè không, và xác minh bằng HTTP header thực tế sau khi recreate container.
+- **[UNI:read-only-reviewer-2round]** *(x1-P0)* Khi kiểm duyệt trước merge hoặc chạy đa agent/đa model, dùng Reviewer chỉ đọc báo lỗi thật theo định dạng `[file:dòng] -> lý do -> fix 1 dòng -> PASS/FAIL` (tối đa 2 vòng trước khi hỏi Chủ dự án); ưu tiên dùng model khác họ kiểm vùng rủi ro Tiền/Dữ liệu/Phân quyền.
+- **[UNI:rfc5987-unicode-download]** *(x1-P0)* Mọi HTTP header `Content-Disposition` phải dùng chuẩn RFC 5987 (`filename="<ascii>"` + `filename*=UTF-8''<encoded>`) kèm unit test tên tệp tiếng Việt có dấu để chặn lỗi `500 UnicodeEncodeError ('latin-1')`.
+- **[UNI:no-silent-empty-state]** *(x1-P0)* Tab phụ / component tải dữ liệu không được nuốt lỗi HTTP (`403`/`500`) rồi hiển thị trạng thái rỗng giả (*"Chưa có dữ liệu"*); luôn hiển thị rõ lỗi kèm nút `Thử lại`.
 
 ## Gói Nền Tảng Nạp Theo Nhu Cầu (`core/env/`)
 - `core/env/win-ps51.md` — Bẫy Windows PowerShell 5.1 & hệ thống file Windows.

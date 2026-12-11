@@ -25,7 +25,7 @@ Nếu `<WORKDIR>` đã có tài liệu hoặc mã nguồn, dùng công cụ nộ
   - `batch_search` — gom mọi truy vấn tìm kiếm/git chỉ đọc vào 1 lượt gọi.
   - `audit` — phát hiện sớm lộ secret, đường dẫn cứng và điểm nóng nợ kỹ thuật.
 
-Xác định đúng 1 trong 4 bối cảnh thực tế (nếu thiếu thông tin cốt lõi, chỉ hỏi gọn **tối đa 1 lần**):
+Xác định đúng 1 trong 4 bối cảnh thực tế (nếu thiếu thông tin cốt lõi, chỉ hỏi gọn **tối đa 1 lần, không quá 5 câu**, mỗi câu **luôn gắn sẵn phương án khuyến nghị (`Recommended`)** và lựa chọn miễn phí/tại chỗ nếu có; trước quyết định kiến trúc lớn có thể áp dụng mô thức **Hội đồng độc lập** đối chiếu điểm yếu từng phương án và kiểm chứng số liệu/phiên bản thật):
 1. **Ý tưởng / Khởi đầu mới (`IDEA / EARLY-STAGE`):** Kiểm chứng tính hữu dụng thực tế, đối chiếu 3–5 giải pháp hiện hữu ngoài đời (tìm nguồn thật, cấm bịa) để định vị giá trị khác biệt; chọn kiến trúc gọn nhẹ nhất.
 2. **Đang làm dang dở (`MID-FLIGHT / WIP`):** **Cấm đập đi xây lại vô cớ!** Chạy thử điểm khởi động hiện tại, phân vùng bản đồ 3 màu vào `01-MAP.md` (`[XANH]` chạy thật | `[VÀNG]` dang dở/mock giả | `[ĐỎ]` lỗi/xung đột) và ưu tiên lộ trình nối thông 1 mạch chính chạy thật sớm nhất.
 3. **Đã triển khai cần Sửa lỗi / Cải tiến / Thu gọn / Tối ưu (`EVOLVE`):**

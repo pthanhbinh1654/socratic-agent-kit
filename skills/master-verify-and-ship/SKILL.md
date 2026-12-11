@@ -70,8 +70,8 @@ Mở `.ai-memory/04-DOMAIN-RULES.md` và thực thi bằng thật các **Phép t
 
 Xoá bỏ tâm lý *"tự viết tự khen"*:
 - **Khi nền tảng hỗ trợ Subagent (như Antigravity IDE / App / `agy` CLI, Claude Code):**
-  - **BẮT BUỘC khởi chạy Subagent độc lập (ngữ cảnh mới sạch tinh)** đóng vai *Khách hàng khó tính & Kiểm toán viên Red-Team* (với dự án Web/UI, có thể chạy song song **Research Subagent** soi mã nguồn/bảo mật + **Browser Subagent** bấm phá trực tiếp trên giao diện sống).
-  - Giao đề bài đối kháng: *"Đọc `.ai-memory/02-CONTRACT.md` và `04-DOMAIN-RULES.md`, sau đó trực tiếp chạy thử và soi sản phẩm trong `<WORKDIR>`. Hãy xuất phát từ giả định bản bàn giao này vẫn còn ít nhất 3 điểm hỏng ẩn, lỗ hổng an toàn hoặc trải nghiệm gây bực mình cho người dùng cuối — hãy tìm bằng chứng chỉ ra chúng."*
+  - **BẮT BUỘC khởi chạy Reviewer chỉ đọc độc lập** (`EnableWriteTools=false` hoặc ngữ cảnh mới sạch tinh; ưu tiên dùng **model khác họ** cho vùng rủi ro **Tiền / Dữ liệu / Phân quyền**) đóng vai *Khách hàng khó tính & Kiểm toán viên Red-Team* (với dự án Web/UI, chạy song song Research Reviewer soi mã nguồn/diff + Browser Subagent bấm phá trên giao diện sống).
+  - **Định dạng Báo cáo Reviewer Sắc gọn:** Chỉ báo lỗi thật (**Bug, Rủi ro bảo mật, Mất dữ liệu, Vỡ UI** — bỏ qua nitpick style). Mỗi phát hiện đúng 1 dòng: **`[file:dòng] — Lý do hỏng — Fix 1 dòng`**, kết thúc dứt khoát bằng **`VERDICT: PASS | FAIL`**. Giới hạn **tối đa 2 vòng sửa–duyệt** giữa Builder và Reviewer trước khi báo Chủ dự án.
 - **Khi nền tảng không có Subagent:** Chuyển sang tư duy **Đảo Ngược Giả Định (Zero-Trust Inversion)**, tự vạch ra và kiểm tra ít nhất 3 điểm yếu dễ khiến khách hàng phàn nàn nhất.
 
 ### Giao Thức Quét Đệ Quy Đa Vòng Cho Web/UI (`Recursive Multi-Pass Browser Audit`)
