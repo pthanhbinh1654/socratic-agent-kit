@@ -1,6 +1,6 @@
 {
   "name": "socratic-agent-kit",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Self-adaptive Master Prompt OS and zero-dependency local MCP engine for Google Antigravity, CLI agents, and Web AI.",
   "type": "module",
   "engines": {
@@ -13,6 +13,8 @@
   "scripts": {
     "test": "node --test test/*.test.mjs",
     "audit": "node engine/cli.mjs audit --project .",
+    "evolve": "node engine/cli.mjs evolve --project .",
+    "evolve:check": "node engine/cli.mjs evolve --project . --check",
     "prepush": "node engine/cli.mjs pre-push --project .",
     "validate": "agy plugin validate --strict ."
   },

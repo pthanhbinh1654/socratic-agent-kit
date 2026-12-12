@@ -8,7 +8,7 @@ function killTree(child) {
     if (process.platform === "win32") {
       spawn("taskkill", ["/PID", String(child.pid), "/T", "/F"], { windowsHide: true });
     } else {
-      child.kill("SIGKILL");
+      try { process.kill(-child.pid, "SIGKILL"); } catch (_err) { child.kill("SIGKILL"); }
     }
     return true;
   } catch (_err) {
@@ -37,7 +37,8 @@ function runOneCommand(root, spec, defaultTimeoutSec) {
     }
 
     const started = Date.now();
-    const child = spawn(cmdStr, { cwd: runCwd, shell: true, env, windowsHide: true });
+    const isWin = process.platform === "win32";
+    const child = spawn(cmdStr, { cwd: runCwd, shell: true, env, windowsHide: true, detached: !isWin });
     const chunks = [];
     let timedOut = false;
 

@@ -168,3 +168,66 @@ test("run_checks runs concurrently, folds failures head-tail, and enforces timeo
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("batch_search honors fileType under rg and blocks write-capable git branch/tag/diff bypasses", async () => {
+  const dir = makeWorkspace();
+  try {
+    const out = await handleBatchSearch({
+      cwd: dir,
+      queries: [
+        { type: "text", pattern: "export", fileType: "ts" },
+        { type: "git", pattern: "branch -v evil-branch" },
+        { type: "git", pattern: "tag -m release v9.9.9" },
+        { type: "git", pattern: "diff --no-index src/math.ts src/greet.js" },
+        { type: "git", pattern: "branch --list" },
+        { type: "git", pattern: "tag -l" },
+      ],
+    }, dir);
+
+    const q1 = out.split("## [2]")[0];
+    assert.ok(q1.includes("src/math.ts"));
+    assert.ok(!q1.includes("src/greet.js"), "fileType='ts' must exclude .js files");
+    assert.ok(out.includes("## [2] git: branch -v evil-branch\n[ERROR]"));
+    assert.ok(out.includes("## [3] git: tag -m release v9.9.9\n[ERROR]"));
+    assert.ok(out.includes("## [4] git: diff --no-index src/math.ts src/greet.js\n[ERROR]"));
+    assert.ok(!out.includes("## [5] git: branch --list\n[ERROR]"));
+    assert.ok(!out.includes("## [6] git: tag -l\n[ERROR]"));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("apply_edits composes multiple same-file entries and handles drift recovery with replaceAll", async () => {
+  const dir = makeWorkspace();
+  try {
+    const pad = Array.from({ length: 10 }, (_, i) => `// pad ${i + 1}`).join("\n");
+    fs.writeFileSync(
+      path.join(dir, "src", "multi.js"),
+      `${pad}\nconst a = "OLD_TOK";\nconst b = "OLD_TOK";\n`,
+      "utf8",
+    );
+
+    const res = await handleApplyEdits({
+      cwd: dir,
+      edits: [
+        {
+          path: "src/multi.js",
+          hunks: [{ target: "OLD_TOK", replacement: "NEW_TOK", startLine: 1, endLine: 2, replaceAll: true }],
+        },
+        { path: "src/greet.js", hunks: [{ target: "Hello", replacement: "Xin chao" }] },
+        { path: "src/greet.js", hunks: [{ target: "greetUser", replacement: "welcomeUser" }] },
+      ],
+    }, dir);
+
+    assert.ok(res.includes("auto-recovered drift"));
+    const multiAfter = fs.readFileSync(path.join(dir, "src", "multi.js"), "utf8");
+    assert.equal((multiAfter.match(/NEW_TOK/g) || []).length, 2, "Both occurrences must be replaced after drift recovery");
+    assert.ok(!multiAfter.includes("OLD_TOK"));
+
+    const greetAfter = fs.readFileSync(path.join(dir, "src", "greet.js"), "utf8");
+    assert.ok(greetAfter.includes("welcomeUser"));
+    assert.ok(greetAfter.includes("Xin chao"));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

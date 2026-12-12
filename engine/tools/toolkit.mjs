@@ -4,6 +4,7 @@ import path from "node:path";
 import { CODE_EXTENSIONS, assertInsideRoot, resolveRoot, walkWorkspace } from "../lib/fs-safe.mjs";
 import { extractOutline } from "../lib/outliner.mjs";
 import { DEFAULT_INLINE_MAX_BYTES, maybeSpill } from "../lib/output.mjs";
+import { runEvolve } from "./evolve.mjs";
 import { runRecall } from "./recall.mjs";
 import { runAudit, runCleanroom, runPrePush } from "./toolkit-gates.mjs";
 
@@ -260,6 +261,7 @@ export async function handleSocraticOps(args, defaultCwd, masterRoot) {
   if (action === "audit") return runAudit(root, masterRoot, args);
   if (action === "cleanroom") return runCleanroom(root, args);
   if (action === "pre-push") return runPrePush(root);
+  if (action === "evolve") return runEvolve(root, masterRoot, args);
 
-  throw new Error(`Unknown action '${action}'. Expected: bootstrap|shield|skeleton|digest|recall|audit|cleanroom|pre-push.`);
+  throw new Error(`Unknown action '${action}'. Expected: bootstrap|shield|skeleton|digest|recall|audit|cleanroom|pre-push|evolve.`);
 }

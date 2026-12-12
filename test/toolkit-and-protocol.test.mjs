@@ -144,8 +144,8 @@ test("MCP stdio server handles NDJSON and Content-Length framing across all 6 to
   });
 
   try {
-    // 1. NDJSON initialize + initialized + tools/list
-    child.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-03-26" } }) + "\n");
+    // 1. NDJSON with stray leading blank lines + initialize + initialized + tools/list
+    child.stdin.write("\r\n\n" + JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-03-26" } }) + "\n");
     const initRes = await waitForId(1);
     assert.equal(initRes.framing, "ndjson");
     assert.equal(initRes.msg.result.serverInfo.name, "socratic-agent-kit");
@@ -270,5 +270,103 @@ test("pre-push catches deleted sensitive file in git history and warns on copyle
     assert.ok(failRes.text.includes("Sensitive file(s) found in Git history"));
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("recall supports diacritic-insensitive Vietnamese queries", async () => {
+  const dir = makeGitProject();
+  try {
+    const res = await handleSocraticOps({ action: "recall", projectDir: dir, query: "kiem thu" }, dir, MASTER_ROOT);
+    assert.equal(res.ok, true);
+    assert.ok(res.text.includes("SOCRATIC RECALL ('kiem thu'"));
+    assert.ok(res.text.includes("GLOBAL-LESSONS.md") || res.text.includes("SKILL.md"));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("pre-push blocks newly-staged .env/.key, nested broken docs links, and expanded secret rules", async () => {
+  const dir = makeGitProject();
+  try {
+    // .env.example is allowed, while newly-staged .env & .key must fail BEFORE commit
+    fs.writeFileSync(path.join(dir, ".env.example"), "PORT=3000\n", "utf8");
+    execFileSync("git", ["-C", dir, "add", ".env.example"]);
+    const okExample = await handleSocraticOps({ action: "pre-push", projectDir: dir }, dir, MASTER_ROOT);
+    assert.equal(okExample.ok, true, `.env.example must be allowed:\n${okExample.text}`);
+
+    fs.writeFileSync(path.join(dir, ".env"), "PORT=3000\n", "utf8");
+    fs.writeFileSync(path.join(dir, "server.key"), "not-a-header\n", "utf8");
+    fs.mkdirSync(path.join(dir, "docs", "guides"), { recursive: true });
+    fs.writeFileSync(
+      path.join(dir, "docs", "guides", "setup.md"),
+      "# Setup\n```md\n[fenced](ignore-me.md)\n```\n[broken](missing-nested.md)\n",
+      "utf8",
+    );
+    const fakeStripe = "sk_" + "live_" + "1234567890abcdefghij1234";
+    const fakeDbUri = "post" + "gres://admin:Sup3rS3cretPw@db.internal:5432/app";
+    const safeDbUri = "post" + "gres://admin:password@localhost:5432/app";
+    fs.writeFileSync(path.join(dir, "src", "cfg.js"), `export const a = "${fakeStripe}";\nexport const b = "${fakeDbUri}";\nexport const c = "${safeDbUri}";\n`, "utf8");
+    execFileSync("git", ["-C", dir, "add", ".env", "server.key", "docs/guides/setup.md", "src/cfg.js"]);
+
+    const failRes = await handleSocraticOps({ action: "pre-push", projectDir: dir }, dir, MASTER_ROOT);
+    assert.equal(failRes.ok, false);
+    assert.ok(failRes.text.includes(".env"), "Newly staged .env must be blocked before commit");
+    assert.ok(failRes.text.includes("server.key"), "Newly staged .key must be blocked before commit");
+    assert.ok(failRes.text.includes("missing-nested.md"), "Nested docs/**/*.md broken link must be caught");
+    assert.ok(!failRes.text.includes("ignore-me.md"), "Links inside fenced code blocks must be ignored");
+    assert.ok(failRes.text.includes("Stripe-Live-Key"));
+    assert.ok(failRes.text.includes("Credentialed-DB-URI"));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("cleanroom enforces timeoutSec and tears down sandbox cleanly", async () => {
+  const dir = makeGitProject();
+  try {
+    const res = await handleSocraticOps({
+      action: "cleanroom",
+      projectDir: dir,
+      timeoutSec: 5,
+      testCommand: "node -e \"setTimeout(() => {}, 20000)\"",
+    }, dir, MASTER_ROOT);
+    assert.equal(res.ok, false);
+    assert.equal(res.exitCode, 124);
+    assert.ok(res.text.includes("timed out after 5s"));
+    assert.ok(res.text.includes("Cleanroom torn down cleanly"));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("socratic_ops evolve enforces budgets, duplicate slugs, and Portable Web bundle sync", async () => {
+  const tmpMaster = fs.mkdtempSync(path.join(os.tmpdir(), "sak-evolve-"));
+  try {
+    fs.mkdirSync(path.join(tmpMaster, "core", "env"), { recursive: true });
+    fs.writeFileSync(path.join(tmpMaster, "MASTER.md"), "# Master\n", "utf8");
+    fs.writeFileSync(path.join(tmpMaster, "core", "PERSONAL-PROFILE.md"), "# Profile\n- Concise\n", "utf8");
+    fs.writeFileSync(path.join(tmpMaster, "core", "GLOBAL-LESSONS.md"), "# Lessons\n- **[UNI:alpha]** Rule 1\n", "utf8");
+    fs.writeFileSync(path.join(tmpMaster, "core", "env", "win.md"), "# Win\n- **[ENV:win-a]** Rule A\n", "utf8");
+
+    // 1. Check fails before bundle is built
+    const stale1 = await handleSocraticOps({ action: "evolve", projectDir: tmpMaster, checkOnly: true }, tmpMaster, tmpMaster);
+    assert.equal(stale1.ok, false);
+    assert.ok(stale1.text.includes("missing"));
+
+    // 2. Build compiles dist/PORTABLE-WEB-MASTER.md and check passes
+    const built = await handleSocraticOps({ action: "evolve", projectDir: tmpMaster }, tmpMaster, tmpMaster);
+    assert.equal(built.ok, true);
+    assert.ok(fs.existsSync(path.join(tmpMaster, "dist", "PORTABLE-WEB-MASTER.md")));
+
+    const fresh = await handleSocraticOps({ action: "evolve", projectDir: tmpMaster, checkOnly: true }, tmpMaster, tmpMaster);
+    assert.equal(fresh.ok, true);
+
+    // 3. Adding a duplicate [UNI:*] slug fails evolve
+    fs.appendFileSync(path.join(tmpMaster, "core", "GLOBAL-LESSONS.md"), "- **[UNI:alpha]** Dup\n", "utf8");
+    const dupRes = await handleSocraticOps({ action: "evolve", projectDir: tmpMaster, checkOnly: true }, tmpMaster, tmpMaster);
+    assert.equal(dupRes.ok, false);
+    assert.ok(dupRes.text.includes("Duplicate [UNI:*] slug(s)"));
+  } finally {
+    fs.rmSync(tmpMaster, { recursive: true, force: true });
   }
 });

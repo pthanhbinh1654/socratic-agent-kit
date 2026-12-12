@@ -57,6 +57,8 @@
 - **[UNI:rfc5987-unicode-download]** *(x1-P0)* Mọi HTTP header `Content-Disposition` phải dùng chuẩn RFC 5987 (`filename="<ascii>"` + `filename*=UTF-8''<encoded>`) kèm unit test tên tệp tiếng Việt có dấu để chặn lỗi `500 UnicodeEncodeError ('latin-1')`.
 - **[UNI:no-silent-empty-state]** *(x1-P0)* Tab phụ / component tải dữ liệu không được nuốt lỗi HTTP (`403`/`500`) rồi hiển thị trạng thái rỗng giả (*"Chưa có dữ liệu"*); luôn hiển thị rõ lỗi kèm nút `Thử lại`.
 - **[UNI:digital-copyright-verified]** *(x2+)* Trước khi mở công khai repo hoặc cắt phát hành, luôn kiểm đủ 3 lớp bản quyền số (`LICENSE` + `NOTICE`, đồng bộ manifest, ký SSH/GPG `Verified`), rà tương thích license thư viện ngoài (chặn copyleft AGPL/GPL trong repo Apache-2.0/MIT) và quét sạch lịch sử `git log --all` chống lộ khóa/tệp cũ.
+- **[UNI:ui-api-test-parity]** *(x2+)* Bộ test API/unit xanh với dữ liệu tự tạo (synthetic fixture) không chứng minh luồng giao diện thật đúng — luôn kiểm chứng bằng chính tên/mặc định mà UI tự sinh (auto-generated defaults) để bắt lệch giữa tầng giao diện và tầng backend.
+- **[UNI:manual-override-escape]** *(x1-P0)* Mọi bộ sinh/gợi ý tự động (heuristic chọn khóa, nối bảng, sinh mã) phải luôn có lối thoát chỉnh sửa thủ công tường minh và đồng bộ ngược sang metadata, lineage lẫn kiểm thử phía sau.
 
 ## Gói Nền Tảng Nạp Theo Nhu Cầu (`core/env/`)
 - `core/env/antigravity.md` — Tận dụng Actions/Slash Commands & công cụ bản địa (chỉ nạp khi chạy trên Google Antigravity).
@@ -86,5 +88,5 @@ Khong rap khuon may moc khuon mau cu! Truoc khi bat tay xay dung lon, hay cham v
 - Neu sua cung 1 van de qua 3 lan khong thanh -> **Ngat mach ngay**, phan tich lai gia thuyet goc va dua 2 phuong an cho toi chon.
 
 ### 3. Nghiem Thu Doi Khang & Bo Nho Di Dong (`<MEMORY_SNAPSHOT>`)
-- Truoc khi ban giao moc, dao nguoc gia dinh sang vai **Khach hang kho tinh (Zero-Trust Red-Team)**: tu soi it nhat 3 diem de gay loi hoac uc che UX de tu xu ly sach.
+- Truoc khi ban giao moc, dao nguoc gia dinh sang vai **Khach hang kho tinh (Zero-Trust Red-Team)**: tu soi it nhhat 3 diem de gay loi hoac uc che UX de tu xu ly sach.
 - Cuoi moi moc lon hoac khi toi yeu cau **"Xuat snapshot"**, hay xuat 1 khoi Markdown `<= 45 dong` gom: *(1) Muc tieu & Hop dong, (2) Bo quy tac dac thu cua de tai, (3) Ban do kien truc/file da chot, (4) Viec vua xong & Buoc tiep theo* de toi mang sang phien chat moi khong ton token doc lai tu dau!

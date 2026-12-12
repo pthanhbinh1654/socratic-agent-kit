@@ -1,5 +1,5 @@
 # Socratic Agent Kit (`socratic-agent-kit`)
-*Personal Master Prompt OS v2.0 — Hệ điều hành tư duy thích nghi & động cơ MCP/CLI không phụ thuộc*
+*Personal Master Prompt OS v2.1 — Hệ điều hành tư duy thích nghi & động cơ MCP/CLI không phụ thuộc ([CHANGELOG](./CHANGELOG.md))*
 
 Hệ điều hành phối hợp AI Agent theo mô hình **Giảng viên định hướng — Kỹ sư Agent tự thích nghi**, kết hợp **Spec-Driven Development + kiểm chứng Red-Team** với **động cơ MCP Node.js thuần (0 dependency)** tăng tốc đọc, tìm kiếm, sửa nhiều file và chạy kiểm tra song song.
 - **Đa nền tảng thật sự (Windows / macOS / Linux):** Chạy qua Node.js >= 20 (`engine/`) hoặc cài 1 chạm như plugin gốc của **Antigravity (App, IDE, `agy` CLI)**; giữ sẵn PowerShell fallback (`scripts/`) và bản 1-file cho Web Chat.
@@ -60,7 +60,7 @@ Kéo-thả hoặc dán duy nhất file [`dist/PORTABLE-WEB-MASTER.md`](./dist/PO
 - **Slash Actions phía người dùng (AI nhắc đúng thời điểm):** `/plan /grill-me` (chốt Spec kèm `Orchestrator`), `/goal` (chạy dài tới khi verify xong), `/boost` (gỡ bug khó/3-Strike), `/swarm` (chia module tách file), `/btw` (hỏi phụ khi agent đang chạy), `/compact` (khi vượt `150k–250k` token), `/automation` (lịch quét định kỳ).
 
 ### 4. Bộ 6 MCP Tool & Chế Độ `--cli` Cho Subagent
-- **`batch_search`** (`text`/`regex`/`symbol`/`glob`/`fuzzy`/read-only `git`, tối đa 20 truy vấn/lượt) · **`quick_outline`** / **`read_slices`** (trích symbol 15+ ngôn ngữ, cắt lát theo dòng/symbol) · **`apply_edits`** (sửa nguyên tử tối đa 50 file, giữ CRLF, tự vá lệch dòng `±50`, kèm `verify`) · **`run_checks`** (chạy song song 12 lệnh, gập log Head-Tail `<= 8.8 KB`) · **`socratic_ops`** (`bootstrap|shield|skeleton|digest|recall|audit|cleanroom|pre-push`).
+- **`batch_search`** (`text`/`regex`/`symbol`/`glob`/`fuzzy`/read-only `git`, tối đa 20 truy vấn/lượt) · **`quick_outline`** / **`read_slices`** (trích symbol 15+ ngôn ngữ gồm TS arrow & SQL CTE, định vị `Class.method`) · **`apply_edits`** (sửa nguyên tử tối đa 50 file, tự hoàn tác khi lỗi I/O, giữ CRLF, vá lệch dòng `±50`, kèm `verify`) · **`run_checks`** (chạy song song 12 lệnh, gập log Head-Tail `<= 8.8 KB`) · **`socratic_ops`** (`bootstrap|shield|skeleton|digest|recall|audit|cleanroom|pre-push|evolve`).
 - Subagent hoặc swarm worker chưa gắn MCP dùng trực tiếp qua CLI: `node .master/engine/mcp-server.mjs --cli --help`.
 
 ---
@@ -73,12 +73,12 @@ Kéo-thả hoặc dán duy nhất file [`dist/PORTABLE-WEB-MASTER.md`](./dist/PO
 ├── MASTER.md                              # Điểm vào duy nhất cho AI (Hiến pháp & Bước 0)
 ├── engine/                                # Động cơ Node.js >= 20 ESM (0 dependency, đa nền tảng)
 │   ├── mcp-server.mjs                     # MCP Stdio Server (6 tools) + chế độ --cli cho subagent
-│   ├── cli.mjs                            # CLI 8 lệnh: bootstrap|shield|skeleton|digest|recall|audit|cleanroom|pre-push
+│   ├── cli.mjs                            # CLI 9 lệnh: bootstrap|shield|skeleton|digest|recall|audit|cleanroom|pre-push|evolve
 │   ├── session-start.mjs                  # Hook SessionStart (<50ms): Cold Snapshot & Warm Memory
 │   ├── pre-invocation.mjs                 # Hook PreInvocation: Tái neo trí nhớ định kỳ / sau compact / trước gate
 │   ├── protocol/mcp-stdio.mjs             # JSON-RPC 2.0 Stdio (NDJSON & Content-Length)
-│   ├── lib/                               # output.mjs (<=8.8KB + spill), fs-safe.mjs, outliner.mjs
-│   └── tools/                             # batch-search, apply-edits, read-slices, run-checks, recall, toolkit, toolkit-gates
+│   ├── lib/                               # output.mjs (<=8.8KB + spill), fs-safe.mjs, outliner.mjs, security-rules.mjs
+│   └── tools/                             # batch-search, apply-edits, read-slices, run-checks, recall, toolkit, toolkit-gates, evolve
 ├── core/                                  # PERSONAL-PROFILE.md (<=50L), GLOBAL-LESSONS.md (<=60L), env/ (antigravity, web-ui, win-ps51, smtp-email)
 ├── skills/                                # 4 gói SKILL.md (Triage + Goldfish, Build, Verify, Retro)
 ├── scripts/                               # agent-toolkit.ps1 (fallback), session-hook.ps1, sync-adapters.ps1
@@ -88,11 +88,12 @@ Kéo-thả hoặc dán duy nhất file [`dist/PORTABLE-WEB-MASTER.md`](./dist/PO
 ```
 
 ```bash
-npm test                                   # Chạy 14 test tự động (0 dependency)
+npm test                                   # Chạy bộ test tự động (0 dependency)
 agy plugin validate --strict .             # Kiểm tra chuẩn Antigravity Plugin
-node engine/cli.mjs audit --project .      # Quét kỷ luật, secret & code-smell
+npm run audit                              # Quét kỷ luật, secret & code-smell
+npm run evolve:check                       # Kiểm trần dòng, trùng slug & đồng bộ Portable Web bundle
 node engine/cli.mjs cleanroom --project . --test-command "npm test"
-node engine/cli.mjs pre-push --project .   # Cổng vệ sinh + lịch sử git + copyleft trước khi push
+npm run prepush                            # Cổng vệ sinh + lịch sử git + copyleft trước khi push
 ```
 
-- **Tiến hóa bài học (`-Evolve`):** Chạy `powershell -NoProfile -ExecutionPolicy Bypass -File "./.master/scripts/sync-adapters.ps1" -Evolve` để kiểm trần dòng, trùng slug, rò secret và biên dịch lại [`dist/PORTABLE-WEB-MASTER.md`](./dist/PORTABLE-WEB-MASTER.md).
+- **Tiến hóa bài học đa nền tảng (`evolve`):** Chạy `npm run evolve` (`node engine/cli.mjs evolve --project .`, hoạt động trên Windows/macOS/Linux; hoặc fallback `scripts/sync-adapters.ps1 -Evolve`) để kiểm trần dòng, trùng slug `[UNI:*]`/`[ENV:*]`, rò secret và biên dịch lại [`dist/PORTABLE-WEB-MASTER.md`](./dist/PORTABLE-WEB-MASTER.md).

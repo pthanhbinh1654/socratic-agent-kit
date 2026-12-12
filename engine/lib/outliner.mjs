@@ -71,6 +71,25 @@ function findIndentEnd(lines, startIdx) {
   return lastContent;
 }
 
+function findParenEnd(lines, startIdx) {
+  let depth = 0;
+  let opened = false;
+  const maxScan = Math.min(lines.length, startIdx + 200);
+  for (let i = startIdx; i < maxScan; i++) {
+    const ln = lines[i];
+    let inSingle = false;
+    for (let j = 0; j < ln.length; j++) {
+      const ch = ln[j];
+      if (ch === "'" && ln[j - 1] !== "\\") inSingle = !inSingle;
+      if (inSingle) continue;
+      if (ch === "-" && ln[j + 1] === "-") break;
+      if (ch === "(") { depth++; opened = true; }
+      else if (ch === ")") { depth--; if (opened && depth <= 0) return i + 1; }
+    }
+  }
+  return startIdx + 1;
+}
+
 function cleanSig(line) {
   return line.trim().replace(/\s+/g, " ").replace(/\{$/, "").trim().slice(0, 110);
 }
@@ -96,7 +115,7 @@ function scanScriptLines(lines, fmt, maxSymbols, startOffset = 0, limitEnd = lin
         pushSym(syms, maxSymbols, { line: i + 1, endLine: braceEnd(i), kind: m[1], name: m[2], signature: cleanSig(ln) });
         continue;
       }
-      m = /^(?:export\s+)?(?:const|let|var)\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*=\s*(?:async\s+)?(?:\([^)]*\)|[A-Za-z_$][A-Za-z0-9_$]*)\s*=>/.exec(trimmed);
+      m = /^(?:export\s+)?(?:const|let|var)\s+([A-Za-z_$][A-Za-z0-9_$]*)(?:\s*:\s*[^=]+)?\s*=\s*(?:async\s+)?(?:<[^>]+>\s*)?(?:\([^)]*\)(?:\s*:\s*[^=]+)?|[A-Za-z_$][A-Za-z0-9_$]*)\s*=>/.exec(trimmed);
       if (m) {
         pushSym(syms, maxSymbols, { line: i + 1, endLine: braceEnd(i), kind: "fn", name: m[1], signature: cleanSig(ln) });
         continue;
@@ -132,7 +151,8 @@ function scanScriptLines(lines, fmt, maxSymbols, startOffset = 0, limitEnd = lin
     } else if (["c", "cpp", "java", "kt", "cs", "php", "swift", "dart"].includes(fmt)) {
       const m = /^(?:public|private|protected|internal|static|final|abstract|override|virtual|async|suspend|fun|func|class|interface|struct|enum|record|trait|function)\b[^{;]*\b([A-Za-z_][A-Za-z0-9_]*)\s*(?:\(|$|\{|:)/.exec(trimmed);
       if (m && !["if", "for", "while", "switch", "catch", "return"].includes(m[1])) {
-        const kind = /\b(class|interface|struct|enum|trait|record)\b/.test(trimmed) ? RegExp.$1 : "fn";
+        const kindMatch = /\b(class|interface|struct|enum|trait|record)\b/.exec(trimmed);
+        const kind = kindMatch ? kindMatch[1] : "fn";
         pushSym(syms, maxSymbols, { line: i + 1, endLine: braceEnd(i), kind, name: m[1], signature: cleanSig(ln) });
       }
     } else if (fmt === "sh") {
@@ -142,9 +162,15 @@ function scanScriptLines(lines, fmt, maxSymbols, startOffset = 0, limitEnd = lin
         pushSym(syms, maxSymbols, { line: i + 1, endLine: braceEnd(i), kind: "fn", name: m[1], signature: cleanSig(ln) });
       }
     } else if (fmt === "sql") {
-      const m = /^CREATE\s+(?:OR\s+REPLACE\s+)?(?:TEMP(?:ORARY)?\s+)?(TABLE|VIEW|FUNCTION|PROCEDURE|TRIGGER|INDEX)\s+(?:IF\s+NOT\s+EXISTS\s+)?([A-Za-z0-9_."`]+)/i.exec(trimmed);
+      const m = /^(?:CREATE\s+(?:OR\s+REPLACE\s+)?(?:TEMP(?:ORARY)?\s+)?(?:MATERIALIZED\s+)?(TABLE|VIEW|FUNCTION|PROCEDURE|TRIGGER|INDEX)\s+(?:IF\s+NOT\s+EXISTS\s+)?|ALTER\s+(TABLE)\s+)([A-Za-z0-9_."`]+)/i.exec(trimmed);
       if (m) {
-        pushSym(syms, maxSymbols, { line: i + 1, endLine: i + 1, kind: m[1].toLowerCase(), name: m[2], signature: cleanSig(ln) });
+        const kind = (m[1] || m[2]).toLowerCase();
+        pushSym(syms, maxSymbols, { line: i + 1, endLine: i + 1, kind, name: m[3], signature: cleanSig(ln) });
+      } else {
+        const cte = /^(?:WITH\s+(?:RECURSIVE\s+)?|,\s*)([A-Za-z_][A-Za-z0-9_]*)\s+AS\s*\(/i.exec(trimmed);
+        if (cte) {
+          pushSym(syms, maxSymbols, { line: i + 1, endLine: findParenEnd(lines, i), kind: "cte", name: cte[1], signature: cleanSig(ln) });
+        }
       }
     } else if (fmt === "css") {
       const m = /^(@media[^{]+|@keyframes\s+[A-Za-z0-9_-]+|[.#]?[A-Za-z0-9_.,:\s>*+-]+)\s*\{$/.exec(trimmed);
@@ -234,9 +260,21 @@ export function formatOutlineResult(relPath, outline) {
 export function findSymbolRange(filePath, content, symbolName) {
   const target = String(symbolName || "").trim();
   if (!target) return null;
-  const leaf = target.includes(".") ? target.split(".").pop() : target.includes("::") ? target.split("::").pop() : target;
+  const sep = target.includes("::") ? "::" : target.includes(".") ? "." : "";
+  const parts = sep ? target.split(sep).filter(Boolean) : [target];
+  const leaf = parts[parts.length - 1];
   const outline = extractOutline(filePath, content, { mode: "outline", maxSymbols: 250 });
-  const match = outline.symbols.find((s) => s.name === target) || outline.symbols.find((s) => s.name === leaf);
+
+  let match = outline.symbols.find((s) => s.name === target);
+  if (!match && parts.length >= 2) {
+    const parentName = parts[parts.length - 2];
+    const parents = outline.symbols.filter((s) => s.name === parentName && (s.endLine || s.line) > s.line);
+    for (const p of parents) {
+      const scoped = outline.symbols.find((s) => s.name === leaf && s.line > p.line && s.line <= p.endLine);
+      if (scoped) { match = scoped; break; }
+    }
+  }
+  if (!match) match = outline.symbols.find((s) => s.name === leaf);
   if (!match) return null;
   return { startLine: match.line, endLine: match.endLine || match.line, signature: match.signature };
 }

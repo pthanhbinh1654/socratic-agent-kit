@@ -82,13 +82,15 @@ function applyHunksToContent(rawText, relPath, hunks) {
       const sLine = Number.isInteger(h.startLine) ? h.startLine : 1;
       const eLine = Number.isInteger(h.endLine) ? h.endLine : sLine + targetLf.split("\n").length + 5;
       const range = getLineCharRange(lf, sLine, eLine);
+      let activeRange = range;
       let hits = findAllOccurrences(lf, targetLf, range.startOffset, range.endOffset);
 
       if (hits.length === 0) {
         const driftRange = getLineCharRange(lf, Math.max(1, sLine - 50), Math.min(range.totalLines, eLine + 50));
         const driftHits = findAllOccurrences(lf, targetLf, driftRange.startOffset, driftRange.endOffset);
-        if (driftHits.length === 1) {
+        if (driftHits.length === 1 || (driftHits.length > 1 && h.replaceAll)) {
           hits = driftHits;
+          activeRange = driftRange;
           notes.push(`hunk #${idx + 1} auto-recovered drift to L${lineNumberAtIndex(lf, hits[0])}`);
         } else if (driftHits.length > 1) {
           const hitLines = driftHits.map((p) => lineNumberAtIndex(lf, p)).join(", ");
@@ -105,8 +107,8 @@ function applyHunksToContent(rawText, relPath, hunks) {
       }
 
       if (h.replaceAll) {
-        const slice = lf.slice(range.startOffset, range.endOffset).split(targetLf).join(replLf);
-        lf = lf.slice(0, range.startOffset) + slice + lf.slice(range.endOffset);
+        const slice = lf.slice(activeRange.startOffset, activeRange.endOffset).split(targetLf).join(replLf);
+        lf = lf.slice(0, activeRange.startOffset) + slice + lf.slice(activeRange.endOffset);
       } else {
         const pos = hits[0];
         lf = lf.slice(0, pos) + replLf + lf.slice(pos + targetLf.length);
@@ -152,16 +154,17 @@ function runInlineVerify(root, command, timeoutSec, maxVerifyChars) {
     if (!("CI" in env) && !/^(?:CI=|set\s+"CI=|\$env:CI=)/i.test(command.trim())) {
       env.CI = "1";
     }
-    const child = spawn(command, { cwd: root, shell: true, env, windowsHide: true });
+    const isWin = process.platform === "win32";
+    const child = spawn(command, { cwd: root, shell: true, env, windowsHide: true, detached: !isWin });
     const chunks = [];
     let timedOut = false;
 
     const timer = setTimeout(() => {
       timedOut = true;
-      if (process.platform === "win32" && child.pid) {
+      if (isWin && child.pid) {
         spawn("taskkill", ["/PID", String(child.pid), "/T", "/F"], { windowsHide: true });
-      } else {
-        child.kill("SIGKILL");
+      } else if (child.pid) {
+        try { process.kill(-child.pid, "SIGKILL"); } catch (_err) { child.kill("SIGKILL"); }
       }
     }, ms);
 
@@ -195,7 +198,7 @@ export async function handleApplyEdits(args, defaultCwd) {
   const dryRun = Boolean(args.dryRun);
   const bestEffort = Boolean(args.bestEffort);
   const wantDiff = Boolean(args.diff);
-  const prepared = [];
+  const stagedByPath = new Map();
   const failures = [];
 
   for (const item of edits) {
@@ -207,20 +210,41 @@ export async function handleApplyEdits(args, defaultCwd) {
         throw new Error(`${relPath}: must provide either 'create' or non-empty 'hunks' (exclusively).`);
       }
 
+      const prevStaged = stagedByPath.get(absPath);
+      const existedOnDisk = prevStaged ? prevStaged.existedOnDisk : fs.existsSync(absPath);
+
       if (hasCreate) {
-        const exists = fs.existsSync(absPath);
-        if (exists && !item.overwrite) {
+        const existsNow = Boolean(prevStaged) || existedOnDisk;
+        if (existsNow && !item.overwrite) {
           throw new Error(`${relPath}: file already exists (pass overwrite:true to replace).`);
         }
-        const before = exists ? fs.readFileSync(absPath, "utf8") : "";
-        prepared.push({ absPath, relPath, op: exists ? "overwrite" : "create", before, after: item.create, notes: [] });
+        const origBefore = prevStaged ? prevStaged.before : (existedOnDisk ? fs.readFileSync(absPath, "utf8") : "");
+        stagedByPath.set(absPath, {
+          absPath,
+          relPath,
+          existedOnDisk,
+          op: existedOnDisk ? "overwrite" : "create",
+          before: origBefore,
+          after: item.create,
+          notes: [],
+        });
       } else {
-        if (!fs.existsSync(absPath)) {
+        if (!prevStaged && !existedOnDisk) {
           throw new Error(`${relPath}: target file does not exist.`);
         }
-        const before = fs.readFileSync(absPath, "utf8");
-        const { nextRaw, notes } = applyHunksToContent(before, relPath, item.hunks);
-        prepared.push({ absPath, relPath, op: `edited(${item.hunks.length})`, before, after: nextRaw, notes });
+        const origBefore = prevStaged ? prevStaged.before : fs.readFileSync(absPath, "utf8");
+        const baseText = prevStaged ? prevStaged.after : origBefore;
+        const { nextRaw, notes } = applyHunksToContent(baseText, relPath, item.hunks);
+        const totalNotes = prevStaged ? [...prevStaged.notes, ...notes] : notes;
+        stagedByPath.set(absPath, {
+          absPath,
+          relPath,
+          existedOnDisk,
+          op: prevStaged ? `${prevStaged.op}+edited(${item.hunks.length})` : `edited(${item.hunks.length})`,
+          before: origBefore,
+          after: nextRaw,
+          notes: totalNotes,
+        });
       }
     } catch (err) {
       if (!bestEffort) throw err;
@@ -228,10 +252,31 @@ export async function handleApplyEdits(args, defaultCwd) {
     }
   }
 
+  const prepared = Array.from(stagedByPath.values());
   if (!dryRun) {
-    for (const p of prepared) {
-      fs.mkdirSync(path.dirname(p.absPath), { recursive: true });
-      fs.writeFileSync(p.absPath, p.after, "utf8");
+    const committed = [];
+    try {
+      for (const p of prepared) {
+        fs.mkdirSync(path.dirname(p.absPath), { recursive: true });
+        fs.writeFileSync(p.absPath, p.after, "utf8");
+        committed.push(p);
+      }
+    } catch (writeErr) {
+      if (!bestEffort) {
+        const rollbackErrors = [];
+        for (const c of committed.reverse()) {
+          try {
+            if (c.existedOnDisk) fs.writeFileSync(c.absPath, c.before, "utf8");
+            else if (fs.existsSync(c.absPath)) fs.unlinkSync(c.absPath);
+          } catch (rbErr) {
+            rollbackErrors.push(`${c.relPath}: ${rbErr.message}`);
+          }
+        }
+        if (rollbackErrors.length > 0) {
+          writeErr.message = `${writeErr.message} (rollback warnings: ${rollbackErrors.join("; ")})`;
+        }
+      }
+      throw writeErr;
     }
   }
 

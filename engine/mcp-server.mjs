@@ -12,7 +12,7 @@ import { handleSocraticOps } from "./tools/toolkit.mjs";
 const MASTER_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 export function createMcpServer(defaultCwd = process.cwd()) {
-  const server = new McpStdioServer({ name: "socratic-agent-kit", version: "2.0.0" });
+  const server = new McpStdioServer({ name: "socratic-agent-kit", version: "2.1.0" });
 
   // Fixed registration order preserves KV-cache prefix alignment across turns
   server.registerTool(
@@ -185,17 +185,19 @@ export function createMcpServer(defaultCwd = process.cwd()) {
   server.registerTool(
     {
       name: "socratic_ops",
-      description: "Run Socratic OS lifecycle & memory recall: bootstrap, shield, skeleton, digest, recall, audit, cleanroom, pre-push.",
+      description: "Run Socratic OS lifecycle & memory recall: bootstrap, shield, skeleton, digest, recall, audit, cleanroom, pre-push, evolve.",
       inputSchema: {
         type: "object",
         properties: {
-          action: { type: "string", enum: ["bootstrap", "shield", "skeleton", "digest", "recall", "audit", "cleanroom", "pre-push"] },
+          action: { type: "string", enum: ["bootstrap", "shield", "skeleton", "digest", "recall", "audit", "cleanroom", "pre-push", "evolve"] },
           projectDir: { type: "string" },
           query: { type: "string" },
           maxFiles: { type: "integer", minimum: 1, maximum: 120 },
           testCommand: { type: "string" },
+          timeoutSec: { type: "integer", minimum: 5, maximum: 600 },
           scanGitHistory: { type: "boolean" },
           includeClaude: { type: "boolean" },
+          checkOnly: { type: "boolean" },
         },
         required: ["action"],
       },
@@ -221,7 +223,7 @@ function printCliHelp() {
     "  slices [--cwd dir] [--line-range path:1-20] [--symbol path::sym] [--outline path]",
     "  edit [--cwd dir] [--dry-run] [--best-effort] [--diff] [--verify cmd] (--from-file edits.json | --stdin)",
     "  check [--cwd dir] [--compact|--full] [--concurrency N] <cmd1> [cmd2...]",
-    "  ops <bootstrap|shield|skeleton|digest|recall|audit|cleanroom|pre-push> [--project dir] [--query q]",
+    "  ops <bootstrap|shield|skeleton|digest|recall|audit|cleanroom|pre-push|evolve> [--project dir] [--query q] [--check]",
   ].join("\n"));
 }
 
@@ -251,8 +253,10 @@ async function runCliSubcommand(argv) {
   let diff = false;
   let verify;
   let testCommand;
+  let timeoutSec = 120;
   let scanGitHistory = false;
   let includeClaude = false;
+  let checkOnly = false;
   let maxFiles = 40;
   let opsQuery = "";
 
@@ -283,8 +287,10 @@ async function runCliSubcommand(argv) {
     else if (a === "--diff") diff = true;
     else if (a === "--verify" && rest[i + 1]) verify = rest[++i];
     else if (a === "--test-command" && rest[i + 1]) testCommand = rest[++i];
+    else if (a === "--timeout" && rest[i + 1]) timeoutSec = Number(rest[++i]);
     else if (a === "--scan-git-history") scanGitHistory = true;
     else if (a === "--include-claude") includeClaude = true;
+    else if (a === "--check") checkOnly = true;
     else if (a === "--max-files" && rest[i + 1]) maxFiles = Number(rest[++i]);
     else if ((a === "--query" || a === "-q") && rest[i + 1]) opsQuery = rest[++i];
     else positional.push(a);
@@ -317,7 +323,7 @@ async function runCliSubcommand(argv) {
   }
   if (cmd === "ops") {
     const action = positional[0] || "audit";
-    const res = await handleSocraticOps({ action, projectDir: cwd, query: opsQuery, maxFiles, testCommand, scanGitHistory, includeClaude }, cwd, MASTER_ROOT);
+    const res = await handleSocraticOps({ action, projectDir: cwd, query: opsQuery, maxFiles, testCommand, timeoutSec, scanGitHistory, includeClaude, checkOnly }, cwd, MASTER_ROOT);
     console.log(res.text);
     return res.ok ? 0 : (res.exitCode || 1);
   }

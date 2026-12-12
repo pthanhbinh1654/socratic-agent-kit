@@ -96,6 +96,15 @@ function buildCoordinateIndex(root, masterRoot, sources, notice = "") {
   return foldOutput(out.join("\n"), 3000, "head").text;
 }
 
+function foldText(str) {
+  return String(str ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "D")
+    .toLowerCase();
+}
+
 export function runRecall(root, masterRoot, rawQuery = "") {
   const query = String(rawQuery ?? "").trim();
   const sources = collectTierFiles(root, masterRoot);
@@ -104,8 +113,10 @@ export function runRecall(root, masterRoot, rawQuery = "") {
   }
 
   const qLower = query.toLowerCase();
+  const qFolded = foldText(query);
   const tokens = Array.from(new Set(qLower.split(/[\s,;|/]+/).filter((t) => t.length >= 2)));
   if (tokens.length === 0) tokens.push(qLower);
+  const foldedTokens = tokens.map((t) => foldText(t));
 
   const hits = [];
   for (const src of sources) {
@@ -115,11 +126,14 @@ export function runRecall(root, masterRoot, rawQuery = "") {
       const trimmed = ln.trim();
       if (!trimmed || trimmed === "---") continue;
       const lower = trimmed.toLowerCase();
+      const folded = foldText(trimmed);
 
       let score = 0;
       if (lower.includes(qLower)) score += 6;
-      for (const tok of tokens) {
-        if (lower.includes(tok)) score += 2;
+      else if (folded.includes(qFolded)) score += 5;
+      for (let t = 0; t < tokens.length; t++) {
+        if (lower.includes(tokens[t])) score += 2;
+        else if (foldedTokens[t] && folded.includes(foldedTokens[t])) score += 1.5;
       }
       if (score === 0) continue;
 

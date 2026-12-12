@@ -81,3 +81,49 @@ test("extractOutline and findSymbolRange across multiple languages", () => {
   assert.equal(range.startLine, 2);
   assert.equal(range.endLine, 4);
 });
+
+test("outliner scopes Class.method to parent class and extracts typed TS arrows & SQL CTEs", () => {
+  const tsCode = [
+    "export class ClassA {",
+    "  render() {",
+    "    return 'A';",
+    "  }",
+    "}",
+    "export class ClassB {",
+    "  render() {",
+    "    return 'B';",
+    "  }",
+    "}",
+    "export const fetchMap = <T>(id: string, cfg: Record<string, T>): Promise<T> => {",
+    "  return Promise.resolve(cfg[id]);",
+    "};",
+  ].join("\n");
+
+  const tsOut = extractOutline("service.ts", tsCode, { mode: "outline" });
+  const tsNames = tsOut.symbols.map((s) => s.name);
+  assert.ok(tsNames.includes("fetchMap"), `Expected typed arrow 'fetchMap', got [${tsNames.join(", ")}]`);
+
+  const rangeB = findSymbolRange("service.ts", tsCode, "ClassB.render");
+  assert.ok(rangeB);
+  assert.equal(rangeB.startLine, 7, "ClassB.render must resolve inside ClassB, not ClassA");
+  assert.equal(rangeB.endLine, 9);
+
+  const sqlCode = [
+    "WITH stg_orders AS (",
+    "  SELECT id, amount FROM raw_orders",
+    "),",
+    ", fct_sales AS (",
+    "  SELECT id, amount * 2 AS net FROM stg_orders",
+    ")",
+    "SELECT * FROM fct_sales;",
+    "ALTER TABLE raw_orders ADD COLUMN note TEXT;",
+  ].join("\n");
+  const sqlOut = extractOutline("fct_sales.sql", sqlCode, { mode: "outline" });
+  const sqlNames = sqlOut.symbols.map((s) => s.name);
+  assert.ok(sqlNames.includes("stg_orders"));
+  assert.ok(sqlNames.includes("fct_sales"));
+  assert.ok(sqlNames.includes("raw_orders"));
+  const cteRange = findSymbolRange("fct_sales.sql", sqlCode, "stg_orders");
+  assert.equal(cteRange.startLine, 1);
+  assert.equal(cteRange.endLine, 3);
+});

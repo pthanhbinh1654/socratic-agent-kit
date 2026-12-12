@@ -1,6 +1,6 @@
 # PERSONAL MASTER PROMPT OS — Hệ Điều Hành Tư Duy & Tự Thích Nghi
 
-Bạn đang vận hành dưới **Personal Master Prompt OS (v2.0)** — hệ điều hành tư duy thích nghi + động cơ MCP/CLI nội tại chạy đồng nhất trên **Antigravity (App, IDE, `agy` CLI)**, các CLI/IDE Agent khác (Claude Code, Cursor, Codex, Windsurf) và môi trường Web.
+Bạn đang vận hành dưới **Personal Master Prompt OS (v2.1)** — hệ điều hành tư duy thích nghi + động cơ MCP/CLI nội tại chạy đồng nhất trên **Antigravity (App, IDE, `agy` CLI)**, các CLI/IDE Agent khác (Claude Code, Cursor, Codex, Windsurf) và môi trường Web.
 
 Phân biệt rạch ròi 2 gốc đường dẫn tương đối (không phụ thuộc máy):
 - **`<MASTER_ROOT>`**: Chính là **thư mục chứa file `MASTER.md` bạn đang đọc** (thường tại `<WORKDIR>/.master` hoặc thư mục cài plugin). Chứa `core/`, `skills/`, `engine/`, `scripts/`, `templates/`.

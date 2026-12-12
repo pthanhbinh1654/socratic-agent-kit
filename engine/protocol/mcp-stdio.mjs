@@ -155,6 +155,14 @@ export class McpStdioServer {
             continue;
           }
 
+          // Strip stray leading blank lines before checking frame type
+          let lead = 0;
+          while (lead < buffer.length && (buffer[lead] === 0x0a || buffer[lead] === 0x0d)) lead++;
+          if (lead > 0) {
+            buffer = buffer.subarray(lead);
+            if (buffer.length === 0) break;
+          }
+
           const headPeek = buffer.subarray(0, Math.min(buffer.length, 64)).toString("latin1").toLowerCase();
           if (headPeek.startsWith("content-length:") || headPeek.startsWith("content-type:")) {
             const headerScan = buffer.subarray(0, Math.min(buffer.length, 16384)).toString("latin1");

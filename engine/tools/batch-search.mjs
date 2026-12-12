@@ -20,10 +20,21 @@ const ALLOWED_GIT_SUBCOMMANDS = new Set([
 ]);
 
 const FORBIDDEN_GIT_FLAGS = new Set([
-  "-d", "-D", "-m", "-M", "-f", "--force", "--delete", "--move", "--copy", "--edit",
+  "-d", "-D", "-m", "-M", "-f", "--force", "--delete", "--move", "--copy", "--edit", "-e",
   "-c", "-C", "--config", "--exec", "--upload-pack", "--receive-pack", "--ext-diff",
-  "--output", "--amend", "--reset", "--set-upstream-to", "-u", "-a", "-s",
+  "--output", "--amend", "--reset", "--set-upstream-to", "--set-upstream", "--unset-upstream",
+  "--track", "--edit-description", "--no-index", "--annotate", "--message", "-F", "--file",
+  "--sign", "--local-user", "-u", "-a", "-s",
 ]);
+
+const READONLY_BRANCH_TAG_FLAGS = new Set([
+  "-l", "--list", "-a", "--all", "-r", "--remotes", "-v", "-vv", "--verbose",
+  "--show-current", "--merged", "--no-merged", "--contains", "--no-contains",
+  "--points-at", "--sort", "-n", "--format", "--color", "--no-color",
+  "--abbrev", "--no-abbrev", "--column", "--no-column", "--ignore-case", "-i",
+]);
+
+const BRANCH_TAG_VALUE_FLAGS = new Set(["-l", "--list", "--contains", "--no-contains", "--points-at", "--merged", "--no-merged", "--sort", "-n", "--format"]);
 
 const FILE_TYPE_EXTS = {
   ts: [".ts", ".tsx", ".mts", ".cts"],
@@ -37,6 +48,19 @@ const FILE_TYPE_EXTS = {
   yaml: [".yaml", ".yml"],
   css: [".css", ".scss", ".less"],
   html: [".html", ".htm", ".vue", ".svelte"],
+  vue: [".vue"],
+  svelte: [".svelte"],
+  sql: [".sql"],
+  java: [".java"],
+  kt: [".kt", ".kts"],
+  cs: [".cs"],
+  c: [".c", ".h"],
+  cpp: [".cpp", ".cc", ".hpp", ".h"],
+  php: [".php"],
+  rb: [".rb"],
+  sh: [".sh", ".bash", ".zsh"],
+  swift: [".swift"],
+  dart: [".dart"],
 };
 
 let cachedHasRg = null;
@@ -84,16 +108,28 @@ function validateGitArgs(pattern) {
   if (!ALLOWED_GIT_SUBCOMMANDS.has(sub)) {
     throw new Error(`Git subcommand '${sub}' is not in the read-only allowlist.`);
   }
+  let prevFlagAcceptsVal = false;
   for (let i = 1; i < tokens.length; i++) {
     const tok = tokens[i];
-    if (FORBIDDEN_GIT_FLAGS.has(tok) || FORBIDDEN_GIT_FLAGS.has(tok.split("=")[0])) {
+    const flagName = tok.split("=")[0];
+    if ((sub === "branch" || sub === "tag") && tok.startsWith("-")) {
+      if (!READONLY_BRANCH_TAG_FLAGS.has(flagName)) {
+        throw new Error(`Unsafe git flag '${tok}' blocked on read-only '${sub}'.`);
+      }
+      prevFlagAcceptsVal = !tok.includes("=") && BRANCH_TAG_VALUE_FLAGS.has(flagName);
+      continue;
+    }
+    if (FORBIDDEN_GIT_FLAGS.has(tok) || FORBIDDEN_GIT_FLAGS.has(flagName)) {
       throw new Error(`Unsafe git flag '${tok}' blocked in read-only git query.`);
     }
     if (tok.startsWith("--git-dir") || tok.startsWith("--work-tree") || tok.startsWith("--exec-path")) {
       throw new Error(`Unsafe git option '${tok}' blocked.`);
     }
-    if ((sub === "branch" || sub === "tag") && !tok.startsWith("-") && i === 1) {
-      throw new Error(`Positional arg '${tok}' blocked on '${sub}' (use --list or no args).`);
+    if (sub === "branch" || sub === "tag") {
+      if (!prevFlagAcceptsVal) {
+        throw new Error(`Positional arg '${tok}' blocked on '${sub}' (use --list <pattern> or no args).`);
+      }
+      prevFlagAcceptsVal = false;
     }
   }
   return tokens;
@@ -145,6 +181,11 @@ async function runTextOrRegexRg(root, q, maxResults) {
     if (q.contextLines > 0) args.push("-C", String(Math.min(q.contextLines, 20)));
   }
   if (q.glob) args.push("-g", q.glob);
+  if (q.fileType && FILE_TYPE_EXTS[q.fileType]) {
+    for (const ext of FILE_TYPE_EXTS[q.fileType]) {
+      args.push("-g", `*${ext}`);
+    }
+  }
   if (!q.glob && (!q.path || !/lock|\.min\.|\.map$/i.test(q.path))) {
     args.push("-g", "!package-lock.json", "-g", "!yarn.lock", "-g", "!pnpm-lock.yaml", "-g", "!Cargo.lock", "-g", "!*.min.*", "-g", "!*.map");
   }

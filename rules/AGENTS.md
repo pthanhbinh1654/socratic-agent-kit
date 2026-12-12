@@ -13,7 +13,7 @@ Operate under the **Socratic Master Prompt OS** (`MASTER.md`): maintain `.ai-mem
 | `>=2` `text`/`regex`/`symbol`/`glob`/`fuzzy`/read-only `git` queries | `batch_search` (pack same-turn queries; `<=8.8 KB`) |
 | `>=2` hunks in 1 file, `>=2` files, or edit + inline `verify` | `apply_edits` (omit bounds on unique blocks; `bestEffort: true` for `>=3` files) |
 | `>=2` non-interactive shell commands (or noisy `>10 KB` logs) | `run_checks` (`outputMode: "compact"` default; head-tail failure folding) |
-| Memory bootstrap, shield, skeleton, digest, recall, audit, cleanroom, pre-push | `socratic_ops` (or `node "<MASTER_ROOT>/engine/cli.mjs" <action>`) |
+| Memory bootstrap, shield, skeleton, digest, recall, audit, cleanroom, pre-push, evolve | `socratic_ops` (or `node "<MASTER_ROOT>/engine/cli.mjs" <action>`) |
 
 ## Context, KV-Cache & Image Hygiene
 
@@ -29,4 +29,4 @@ Operate under the **Socratic Master Prompt OS** (`MASTER.md`): maintain `.ai-mem
 - `quick_outline`: `{ cwd?, paths: string[], mode?: "outline"|"skeleton", maxChars?: 1000..8800 }`
 - `read_slices`: `{ cwd?, outlines?: string[], symbols?: string[], lineRanges?: string[], slices?: [{ path, ranges: [[start, end]] }], maxChars?: 1000..8800 }`
 - `run_checks`: `{ cwd?, commands: [{ name?, command, cwd?, timeoutSec? }], concurrency?: 1..8, timeoutSec?: 1..120, outputMode?: "compact"|"full", failFast?: boolean, maxChars?: 500..8800 }`
-- `socratic_ops`: `{ action: "bootstrap"|"shield"|"skeleton"|"digest"|"recall"|"audit"|"cleanroom"|"pre-push", projectDir?, query?, maxFiles?, testCommand?, scanGitHistory?, includeClaude? }`
+- `socratic_ops`: `{ action: "bootstrap"|"shield"|"skeleton"|"digest"|"recall"|"audit"|"cleanroom"|"pre-push"|"evolve", projectDir?, query?, maxFiles?, testCommand?, timeoutSec?, scanGitHistory?, includeClaude?, checkOnly? }`

@@ -56,5 +56,5 @@ Rà soát lại những quy tắc trong `.ai-memory/04-DOMAIN-RULES.md` và các
    - Chỉ đưa vào `<MASTER_ROOT>/core/GLOBAL-LESSONS.md` khi bài học **lặp lại từ dự án thứ 2 (`(x2+)`)** hoặc là lỗi **P0 / Bảo mật / UX chí mạng (`(x1-P0)`)**.
    - Dùng **mã ngữ nghĩa ngắn `[UNI:<slug>]`** (cấm dùng số thứ tự `[UNI-08]` để merge song song nhiều dự án không bao giờ đụng mã).
    - **Ngưỡng Nén & Thanh lọc (50/60 dòng):** Khi `GLOBAL-LESSONS.md` chạm `>= 50 dòng`, **bắt buộc gộp các dòng trùng ý**, hạ cấp chi tiết theo stack sang `core/env/` và loại bỏ dòng lỗi thời trước khi thêm mới (giữ cứng `<= 60 dòng`).
-4. **Cổng Kiểm Duyệt 1 Lệnh (`-Evolve`):**
-   - Chạy `powershell -NoProfile -ExecutionPolicy Bypass -File "<MASTER_ROOT>/scripts/sync-adapters.ps1" -Evolve` để tự kiểm tra đồng bộ Git, trần dòng, trùng slug, chống rò rỉ đường dẫn/secret cá nhân, tự biên dịch lại `dist/PORTABLE-WEB-MASTER.md` và in `git diff` gọn cho Chủ dự án duyệt trước khi commit/push.
+4. **Cổng Kiểm Duyệt 1 Lệnh (`evolve`):**
+   - Gọi MCP `socratic_ops(action: "evolve")` hoặc chạy CLI đa nền tảng `node "<MASTER_ROOT>/engine/cli.mjs" evolve --project "<MASTER_ROOT>"` *(fallback Windows PowerShell: `powershell -NoProfile -ExecutionPolicy Bypass -File "<MASTER_ROOT>/scripts/sync-adapters.ps1" -Evolve`)* để tự kiểm tra trần dòng, trùng slug `[UNI:*]`/`[ENV:*]`, chống rò rỉ đường dẫn/secret cá nhân và tự biên dịch lại `dist/PORTABLE-WEB-MASTER.md` cho Chủ dự án duyệt trước khi commit/push.
