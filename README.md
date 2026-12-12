@@ -10,9 +10,18 @@ Hệ điều hành phối hợp AI Agent theo mô hình **Giảng viên định 
 ## Ba Cách Cài Đặt & Khởi Chạy
 
 ### Cách 1: Cài làm Plugin gốc của Antigravity (Khuyên dùng — Bật MCP tốc độ cao toàn máy)
-```bash
-agy plugin install https://github.com/pthanhbinh1654/socratic-agent-kit
-```
+Mở **PowerShell / Terminal ngoài máy tính** *(không dán URL trực tiếp vào `/plugin install` trong khung chat)* và clone thẳng vào thư mục plugin toàn cục (yêu cầu Node.js >= 20):
+
+- **Windows (PowerShell):**
+  ```powershell
+  git clone https://github.com/pthanhbinh1654/socratic-agent-kit.git "$env:USERPROFILE\.gemini\config\plugins\socratic-agent-kit"
+  ```
+- **macOS / Linux:**
+  ```bash
+  git clone https://github.com/pthanhbinh1654/socratic-agent-kit.git "$HOME/.gemini/config/plugins/socratic-agent-kit"
+  ```
+- *(Hoặc cài từ thư mục cục bộ/CLI: `agy plugin install <đường-dẫn-thư-mục>` | Cập nhật sau này: `git -C ~/.gemini/config/plugins/socratic-agent-kit pull`.)*
+
 Tự nạp 6 MCP tool (`batch_search`, `apply_edits`, `quick_outline`, `read_slices`, `run_checks`, `socratic_ops`), 2 hook (`SessionStart` < 50ms & `PreInvocation` chống quên), 4 skill `master-*` và bộ luật [`rules/AGENTS.md`](./rules/AGENTS.md).
 
 ### Cách 2: Đặt vào từng dự án dưới dạng thư mục ẩn `.master`
