@@ -13,11 +13,11 @@ Operate under the **Socratic Master Prompt OS** (`MASTER.md`): maintain `.ai-mem
 | `>=2` `text`/`regex`/`symbol`/`glob`/`fuzzy`/read-only `git` queries | `batch_search` (pack same-turn queries; `<=8.8 KB`) |
 | `>=2` hunks in 1 file, `>=2` files, or edit + inline `verify` | `apply_edits` (omit bounds on unique blocks; `bestEffort: true` for `>=3` files) |
 | `>=2` non-interactive shell commands (or noisy `>10 KB` logs) | `run_checks` (`outputMode: "compact"` default; head-tail failure folding) |
-| Memory bootstrap, shield, skeleton, digest, audit, cleanroom, pre-push | `socratic_ops` (or `node "<MASTER_ROOT>/engine/cli.mjs" <action>`) |
+| Memory bootstrap, shield, skeleton, digest, recall, audit, cleanroom, pre-push | `socratic_ops` (or `node "<MASTER_ROOT>/engine/cli.mjs" <action>`) |
 
 ## Context, KV-Cache & Image Hygiene
 
-1. **Read `SessionStart` snapshot first** before running `ls` or `git status`. Check `.ai-memory/00-STATE.md` + `04-DOMAIN-RULES.md` instead of rescanning the repo.
+1. **Read `SessionStart` snapshot first** before running `ls` or `git status`. Unsure of a rule or post-`/compact`? Call `socratic_ops(action: "recall", query: "...")` instead of guessing or rescanning the repo.
 2. **Smart image hygiene (`>150k` TTFT cliff):** In `<150k`-token sessions, `1–2` direct UI screenshots are fine; in `>150k` sessions or bulk multi-route QA/OCR audits, delegate screenshot inspection to a subagent returning **text-only** findings so prompt cache stays aligned.
 3. **Inline cap & spill recovery:** Tools cap inline output at `<=8.8 KB`. When a `[Full output saved: <spillPath>]` notice appears, inspect only relevant slices via `read_file(StartLine, EndLine)`.
 4. **Subagent / Swarm CLI fallback:** When MCP tools are not mounted in a subagent or swarm worker, run `node "<MASTER_ROOT>/engine/mcp-server.mjs" --cli <search|outline|slices|edit|check|ops> ...` (`--cli --help`).
@@ -29,4 +29,4 @@ Operate under the **Socratic Master Prompt OS** (`MASTER.md`): maintain `.ai-mem
 - `quick_outline`: `{ cwd?, paths: string[], mode?: "outline"|"skeleton", maxChars?: 1000..8800 }`
 - `read_slices`: `{ cwd?, outlines?: string[], symbols?: string[], lineRanges?: string[], slices?: [{ path, ranges: [[start, end]] }], maxChars?: 1000..8800 }`
 - `run_checks`: `{ cwd?, commands: [{ name?, command, cwd?, timeoutSec? }], concurrency?: 1..8, timeoutSec?: 1..120, outputMode?: "compact"|"full", failFast?: boolean, maxChars?: 500..8800 }`
-- `socratic_ops`: `{ action: "bootstrap"|"shield"|"skeleton"|"digest"|"audit"|"cleanroom"|"pre-push", projectDir?, maxFiles?, testCommand?, scanGitHistory?, includeClaude? }`
+- `socratic_ops`: `{ action: "bootstrap"|"shield"|"skeleton"|"digest"|"recall"|"audit"|"cleanroom"|"pre-push", projectDir?, query?, maxFiles?, testCommand?, scanGitHistory?, includeClaude? }`

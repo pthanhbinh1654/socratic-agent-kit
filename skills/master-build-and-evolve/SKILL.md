@@ -32,7 +32,7 @@ Luôn làm việc trên nhánh Git riêng (trừ commit khởi tạo đầu tiê
   - Đo chỉ số thực tế **Trước** và **Sau** trên cùng điều kiện chuẩn, ghi trung thực vào `03-VERIFY.md`. Nếu mã nguồn phức tạp thêm mà chỉ số không cải thiện thực chất -> hoàn tác ngay.
 
 > **Cầu Dao 3-Strike:** Nếu 3 lần liên tiếp sửa cùng một lỗi vẫn thất bại (hoặc sửa chỗ này vỡ chỗ khác) -> **NGẮT MẠCH NGAY**, đưa code về trạng thái sạch gần nhất, ghi 3 giả thuyết đã thử vào `00-STATE.md` và hỏi Chủ dự án.
-> **Kỷ luật Đa Agent (`/swarm`):** Khi chạy nhiều worker song song, luôn tách `@shell` (khung/hệ thống chung) xong trước rồi giao **mỗi worker sở hữu độc quyền tệp của 1 module** (cấm sửa chéo tệp của worker khác) và gửi lỗi từ Verifier về đúng tác giả xử lý.
+> **Kỷ luật Đa Agent song song:** Khi chạy nhiều worker song song, luôn chốt xong phần khung dùng chung trước rồi giao **mỗi worker sở hữu độc quyền tệp của 1 module** (cấm sửa chéo tệp của worker khác) và gửi lỗi từ Verifier về đúng tác giả xử lý *(trên Antigravity xem thêm `core/env/antigravity.md`)*.
 
 ---
 

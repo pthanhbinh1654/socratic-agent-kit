@@ -185,12 +185,13 @@ export function createMcpServer(defaultCwd = process.cwd()) {
   server.registerTool(
     {
       name: "socratic_ops",
-      description: "Run Socratic OS lifecycle gates: bootstrap, shield, skeleton, digest, audit, cleanroom, or pre-push.",
+      description: "Run Socratic OS lifecycle & memory recall: bootstrap, shield, skeleton, digest, recall, audit, cleanroom, pre-push.",
       inputSchema: {
         type: "object",
         properties: {
-          action: { type: "string", enum: ["bootstrap", "shield", "skeleton", "digest", "audit", "cleanroom", "pre-push"] },
+          action: { type: "string", enum: ["bootstrap", "shield", "skeleton", "digest", "recall", "audit", "cleanroom", "pre-push"] },
           projectDir: { type: "string" },
+          query: { type: "string" },
           maxFiles: { type: "integer", minimum: 1, maximum: 120 },
           testCommand: { type: "string" },
           scanGitHistory: { type: "boolean" },
@@ -220,7 +221,7 @@ function printCliHelp() {
     "  slices [--cwd dir] [--line-range path:1-20] [--symbol path::sym] [--outline path]",
     "  edit [--cwd dir] [--dry-run] [--best-effort] [--diff] [--verify cmd] (--from-file edits.json | --stdin)",
     "  check [--cwd dir] [--compact|--full] [--concurrency N] <cmd1> [cmd2...]",
-    "  ops <bootstrap|shield|skeleton|digest|audit|cleanroom|pre-push> [--project dir]",
+    "  ops <bootstrap|shield|skeleton|digest|recall|audit|cleanroom|pre-push> [--project dir] [--query q]",
   ].join("\n"));
 }
 
@@ -253,6 +254,7 @@ async function runCliSubcommand(argv) {
   let scanGitHistory = false;
   let includeClaude = false;
   let maxFiles = 40;
+  let opsQuery = "";
 
   for (let i = 1; i < rest.length; i++) {
     const a = rest[i];
@@ -284,6 +286,7 @@ async function runCliSubcommand(argv) {
     else if (a === "--scan-git-history") scanGitHistory = true;
     else if (a === "--include-claude") includeClaude = true;
     else if (a === "--max-files" && rest[i + 1]) maxFiles = Number(rest[++i]);
+    else if ((a === "--query" || a === "-q") && rest[i + 1]) opsQuery = rest[++i];
     else positional.push(a);
   }
 
@@ -314,7 +317,7 @@ async function runCliSubcommand(argv) {
   }
   if (cmd === "ops") {
     const action = positional[0] || "audit";
-    const res = await handleSocraticOps({ action, projectDir: cwd, maxFiles, testCommand, scanGitHistory, includeClaude }, cwd, MASTER_ROOT);
+    const res = await handleSocraticOps({ action, projectDir: cwd, query: opsQuery, maxFiles, testCommand, scanGitHistory, includeClaude }, cwd, MASTER_ROOT);
     console.log(res.text);
     return res.ok ? 0 : (res.exitCode || 1);
   }

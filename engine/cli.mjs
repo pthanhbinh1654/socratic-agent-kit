@@ -9,6 +9,7 @@ function parseArgs(argv) {
   const opts = {
     action: "audit",
     projectDir: process.cwd(),
+    query: "",
     maxFiles: 40,
     testCommand: "",
     scanGitHistory: false,
@@ -25,6 +26,7 @@ function parseArgs(argv) {
   for (; i < argv.length; i++) {
     const a = argv[i];
     if ((a === "--project" || a === "-p" || a === "--cwd") && argv[i + 1]) opts.projectDir = argv[++i];
+    else if ((a === "--query" || a === "-q") && argv[i + 1]) opts.query = argv[++i];
     else if (a === "--max-files" && argv[i + 1]) opts.maxFiles = Number(argv[++i]);
     else if (a === "--test-command" && argv[i + 1]) opts.testCommand = argv[++i];
     else if (a === "--scan-git-history") opts.scanGitHistory = true;
@@ -39,9 +41,10 @@ const opts = parseArgs(process.argv.slice(2));
 if (opts.help) {
   console.log([
     "Socratic Agent Kit CLI (Zero-Dependency Node.js Engine)",
-    "Usage: node engine/cli.mjs <bootstrap|shield|skeleton|digest|audit|cleanroom|pre-push> [options]",
+    "Usage: node engine/cli.mjs <bootstrap|shield|skeleton|digest|recall|audit|cleanroom|pre-push> [options]",
     "Options:",
     "  --project, -p <dir>     Target workspace directory (default: .)",
+    "  --query, -q <text>      Search keyword for 'recall' action",
     "  --max-files <N>         Max files for skeleton (default: 40)",
     "  --test-command <cmd>    Command executed inside cleanroom sandbox",
     "  --scan-git-history      Also scan last 200 git commits in audit",

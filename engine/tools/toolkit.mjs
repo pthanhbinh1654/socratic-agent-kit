@@ -4,6 +4,7 @@ import path from "node:path";
 import { CODE_EXTENSIONS, assertInsideRoot, resolveRoot, walkWorkspace } from "../lib/fs-safe.mjs";
 import { extractOutline } from "../lib/outliner.mjs";
 import { DEFAULT_INLINE_MAX_BYTES, maybeSpill } from "../lib/output.mjs";
+import { runRecall } from "./recall.mjs";
 import { runAudit, runCleanroom, runPrePush } from "./toolkit-gates.mjs";
 
 const DEFAULT_ANTIGRAVITYIGNORE = [
@@ -119,11 +120,17 @@ function runBootstrap(root, masterRoot, opts) {
   const hooksJsonPath = path.join(root, ".agents", "hooks.json");
   if (!fs.existsSync(hooksJsonPath)) {
     const masterPosix = masterRoot.replace(/\\/g, "/");
-    const nodeScript = `var f=require('fs'),p=require('path'),u=require('url'),r=0;for(var d of['.master',${JSON.stringify(masterPosix)},'.']){var s=p.resolve(d,'engine','session-start.mjs');if(f.existsSync(s)){r=1;import(u.pathToFileURL(s).href).catch(function(){process.stdout.write('{}')});break;}}if(!r)process.stdout.write('{}')`;
+    const makeHookCmd = (scriptName) => (
+      `var f=require('fs'),p=require('path'),u=require('url'),r=0;for(var d of['.master',${JSON.stringify(masterPosix)},'.']){var s=p.resolve(d,'engine',${JSON.stringify(scriptName)});if(f.existsSync(s)){r=1;import(u.pathToFileURL(s).href).catch(function(){process.stdout.write('{}')});break;}}if(!r)process.stdout.write('{}')`
+    );
     const hooksObj = {
       "master-session-memory": {
         enabled: true,
-        SessionStart: [{ type: "command", command: `node -e "${nodeScript.replace(/"/g, '\\"')}"`, timeout: 5 }],
+        SessionStart: [{ type: "command", command: `node -e "${makeHookCmd("session-start.mjs").replace(/"/g, '\\"')}"`, timeout: 5 }],
+      },
+      "master-memory-reanchor": {
+        enabled: true,
+        PreInvocation: [{ type: "command", command: `node -e "${makeHookCmd("pre-invocation.mjs").replace(/"/g, '\\"')}"`, timeout: 5 }],
       },
     };
     fs.mkdirSync(path.dirname(hooksJsonPath), { recursive: true });
@@ -249,9 +256,10 @@ export async function handleSocraticOps(args, defaultCwd, masterRoot) {
   if (action === "shield") return runShield(root, masterRoot);
   if (action === "skeleton") return runSkeleton(root, args.maxFiles);
   if (action === "digest") return runDigest(root);
+  if (action === "recall") return runRecall(root, masterRoot, args.query);
   if (action === "audit") return runAudit(root, masterRoot, args);
   if (action === "cleanroom") return runCleanroom(root, args);
   if (action === "pre-push") return runPrePush(root);
 
-  throw new Error(`Unknown action '${action}'. Expected: bootstrap|shield|skeleton|digest|audit|cleanroom|pre-push.`);
+  throw new Error(`Unknown action '${action}'. Expected: bootstrap|shield|skeleton|digest|recall|audit|cleanroom|pre-push.`);
 }

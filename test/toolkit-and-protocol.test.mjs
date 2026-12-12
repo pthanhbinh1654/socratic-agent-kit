@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import { buildPreInvocationPayload } from "../engine/pre-invocation.mjs";
 import { buildSessionStartPayload } from "../engine/session-start.mjs";
 import { handleSocraticOps } from "../engine/tools/toolkit.mjs";
 
@@ -180,6 +181,93 @@ test("MCP stdio server handles NDJSON and Content-Length framing across all 6 to
 
     child.stdin.end();
     await new Promise((r) => child.on("close", r));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("socratic_ops recall returns coordinate index and ranked query matches", async () => {
+  const dir = makeGitProject();
+  try {
+    await handleSocraticOps({ action: "bootstrap", projectDir: dir }, dir, MASTER_ROOT);
+    fs.appendFileSync(path.join(dir, ".ai-memory", "04-DOMAIN-RULES.md"), "\n6. Always enforce custom token-bucket rate limit 60rpm.\n", "utf8");
+
+    const idxRes = await handleSocraticOps({ action: "recall", projectDir: dir }, dir, MASTER_ROOT);
+    assert.equal(idxRes.ok, true);
+    assert.ok(idxRes.text.includes("SOCRATIC MEMORY COORDINATE INDEX"));
+    assert.ok(idxRes.text.includes("antigravity.md"));
+    assert.ok(idxRes.text.includes("skeleton-first"));
+
+    const qRes = await handleSocraticOps({ action: "recall", projectDir: dir, query: "token-bucket 60rpm" }, dir, MASTER_ROOT);
+    assert.equal(qRes.ok, true);
+    assert.ok(qRes.text.includes(".ai-memory/04-DOMAIN-RULES.md"));
+    assert.ok(qRes.text.includes("60rpm"));
+
+    const agyRes = await handleSocraticOps({ action: "recall", projectDir: dir, query: "grill-me" }, dir, MASTER_ROOT);
+    assert.ok(agyRes.text.includes("antigravity.md"));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("PreInvocation hook stays silent on normal turns and re-anchors on periodic, compact, and phase_gate", () => {
+  const dir = makeGitProject();
+  const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "sak-preinv-"));
+  try {
+    fs.mkdirSync(path.join(dir, ".ai-memory"), { recursive: true });
+    fs.writeFileSync(path.join(dir, ".ai-memory", "00-STATE.md"), "- [ ] **ĐANG LÀM -> Slice 2:** Auth flow\n", "utf8");
+    fs.writeFileSync(path.join(dir, ".ai-memory", "04-DOMAIN-RULES.md"), "1. Rule A\n", "utf8");
+
+    const mk = (extra) => buildPreInvocationPayload(JSON.stringify({ cwd: dir, conversationId: "conv-test-1", ...extra }), { stateDir });
+
+    assert.equal(mk({ invocationNum: 1, initialNumSteps: 2 }), "{}");
+    assert.equal(mk({ invocationNum: 3, initialNumSteps: 6, lastUserInput: "continue slice 2" }), "{}");
+
+    const periodic = JSON.parse(mk({ invocationNum: 12, initialNumSteps: 25, lastUserInput: "keep coding" }));
+    assert.ok(periodic.injectSteps[0].systemMessage.systemMessage.includes("periodic"));
+    assert.ok(periodic.injectSteps[0].systemMessage.systemMessage.includes("Slice 2"));
+
+    const compacted = JSON.parse(mk({ invocationNum: 13, initialNumSteps: 4, lastUserInput: "after compact" }));
+    assert.ok(compacted.injectSteps[0].systemMessage.systemMessage.includes("compacted"));
+
+    const gate = JSON.parse(mk({ invocationNum: 14, initialNumSteps: 6, lastUserInput: "hoàn thành rồi, chuẩn bị push" }));
+    assert.ok(gate.injectSteps[0].systemMessage.systemMessage.includes("phase_gate"));
+    assert.ok(gate.injectSteps[0].systemMessage.systemMessage.includes("pre-push"));
+
+    // Repeating same prompt on next invocation should not spam duplicate gate reminder
+    assert.equal(mk({ invocationNum: 15, initialNumSteps: 8, lastUserInput: "hoàn thành rồi, chuẩn bị push" }), "{}");
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+    fs.rmSync(stateDir, { recursive: true, force: true });
+  }
+});
+
+test("pre-push catches deleted sensitive file in git history and warns on copyleft dependency", async () => {
+  const dir = makeGitProject();
+  try {
+    // Copyleft dependency warning under Apache License
+    fs.writeFileSync(path.join(dir, "LICENSE"), "Apache License\nVersion 2.0\n", "utf8");
+    fs.writeFileSync(path.join(dir, "requirements.txt"), "PyMuPDF==1.24.0\n", "utf8");
+    execFileSync("git", ["-C", dir, "add", "LICENSE", "requirements.txt"]);
+    execFileSync("git", ["-C", dir, "commit", "-qm", "add license and reqs"]);
+
+    const warnRes = await handleSocraticOps({ action: "pre-push", projectDir: dir }, dir, MASTER_ROOT);
+    assert.equal(warnRes.ok, true);
+    assert.ok(warnRes.warnCount >= 1);
+    assert.ok(warnRes.text.includes("strong-copyleft"));
+
+    // Deleted sensitive file in git history must still fail
+    const pemFile = path.join(dir, "leaked.pem");
+    fs.writeFileSync(pemFile, "dummy cert content\n", "utf8");
+    execFileSync("git", ["-C", dir, "add", "leaked.pem"]);
+    execFileSync("git", ["-C", dir, "commit", "-qm", "oops pem"]);
+    fs.rmSync(pemFile);
+    execFileSync("git", ["-C", dir, "rm", "-q", "leaked.pem"]);
+    execFileSync("git", ["-C", dir, "commit", "-qm", "delete pem"]);
+
+    const failRes = await handleSocraticOps({ action: "pre-push", projectDir: dir }, dir, MASTER_ROOT);
+    assert.equal(failRes.ok, false);
+    assert.ok(failRes.text.includes("Sensitive file(s) found in Git history"));
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

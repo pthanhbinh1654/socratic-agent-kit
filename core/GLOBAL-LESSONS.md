@@ -4,7 +4,7 @@
 > **Phân tầng 3 cấp:** Luật riêng dự án -> `.ai-memory/04-DOMAIN-RULES.md` | Bẫy đặc thù nền tảng -> `core/env/<stack>.md` (chỉ nạp khi đụng đúng stack) | Nguyên lý phổ quát -> file này.
 
 ## Nguyên Lý Kỹ Thuật & Tư Duy Agent Phổ Quát (`[UNI:<slug>]`)
-- **[UNI:skeleton-first]** *(x2+)* Trước khi đọc chi tiết mã nguồn chưa có bản đồ, luôn chạy `agent-toolkit.ps1 skeleton` để định vị đúng file cần mở, tránh đốt hàng chục ngàn token đọc tràn lan.
+- **[UNI:skeleton-first]** *(x2+)* Trước khi đọc chi tiết mã nguồn chưa có bản đồ, luôn chạy `socratic_ops(skeleton)` / `node engine/cli.mjs skeleton` *(fallback `agent-toolkit.ps1`)* để định vị đúng file cần mở, tránh đốt hàng chục ngàn token đọc tràn lan.
 - **[UNI:trim-shell-log]** *(x2+)* Khi chạy lệnh terminal có nguy cơ trả về log dài (install, build, test, git log/diff, tìm kiếm), luôn giới hạn/lọc đầu ra (chỉ lấy dòng lỗi/tóm tắt) để không làm ô nhiễm ngữ cảnh.
 - **[UNI:adversarial-verify]** *(x2+)* Không để cùng 1 luồng suy nghĩ vừa viết vừa tự chấm "Hoàn hảo"; kiểm chứng bắt buộc dựa trên thực thi thật, phép thử phản chứng (đầu vào sai/khắc nghiệt) và phản biện độc lập.
 - **[UNI:measure-before-after]** *(x2+)* Mọi tuyên bố "đã tối ưu / thu gọn" phải kèm số đo thực tế `Trước -> Sau` trên cùng điều kiện; nếu tăng độ phức tạp mà không cải thiện số đo rõ rệt thì hoàn tác.

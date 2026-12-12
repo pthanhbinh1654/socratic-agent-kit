@@ -16,7 +16,7 @@ Cài 1 lần trên Windows / macOS / Linux (yêu cầu Node.js >= 20):
 agy plugin install https://github.com/pthanhbinh1654/socratic-agent-kit
 ```
 
-Plugin tự nạp 6 MCP tool (`batch_search`, `apply_edits`, `quick_outline`, `read_slices`, `run_checks`, `socratic_ops`), hook `SessionStart` (< 50ms, tự bơm snapshot/trí nhớ), 4 skill `master-*` và bộ luật định tuyến [`rules/AGENTS.md`](./rules/AGENTS.md).
+Plugin tự nạp 6 MCP tool (`batch_search`, `apply_edits`, `quick_outline`, `read_slices`, `run_checks`, `socratic_ops` kèm tra cứu `recall`), 2 hook (`SessionStart` < 50ms & `PreInvocation` chống quên), 4 skill `master-*` và bộ luật định tuyến [`rules/AGENTS.md`](./rules/AGENTS.md).
 
 ### Cách 2: Đặt vào từng dự án dưới dạng thư mục ẩn `.master`
 Đứng tại thư mục gốc của bất kỳ dự án nào, clone vào `.master`:
@@ -44,12 +44,13 @@ Kéo-thả hoặc dán duy nhất file [`dist/PORTABLE-WEB-MASTER.md`](./dist/PO
 ├── MASTER.md                              # Điểm vào duy nhất cho AI (Hiến pháp & Bước 0)
 ├── engine/                                # Động cơ Node.js >= 20 ESM (0 dependency, đa nền tảng)
 │   ├── mcp-server.mjs                     # MCP Stdio Server (6 tools) + chế độ --cli cho subagent
-│   ├── cli.mjs                            # CLI 7 lệnh: bootstrap|shield|skeleton|digest|audit|cleanroom|pre-push
+│   ├── cli.mjs                            # CLI 8 lệnh: bootstrap|shield|skeleton|digest|recall|audit|cleanroom|pre-push
 │   ├── session-start.mjs                  # Hook SessionStart (<50ms): Cold Snapshot & Warm Memory
+│   ├── pre-invocation.mjs                 # Hook PreInvocation: Tái neo trí nhớ định kỳ / sau compact / trước gate
 │   ├── protocol/mcp-stdio.mjs             # JSON-RPC 2.0 Stdio (hỗ trợ cả NDJSON & Content-Length)
 │   ├── lib/                               # output.mjs (<=8.8KB + spill), fs-safe.mjs, outliner.mjs (15+ ngôn ngữ)
-│   └── tools/                             # batch-search, apply-edits, read-slices, run-checks, toolkit, toolkit-gates
-├── core/                                  # PERSONAL-PROFILE.md (<=50L), GLOBAL-LESSONS.md (<=60L), env/
+│   └── tools/                             # batch-search, apply-edits, read-slices, run-checks, recall, toolkit, toolkit-gates
+├── core/                                  # PERSONAL-PROFILE.md (<=50L), GLOBAL-LESSONS.md (<=60L), env/ (antigravity, web-ui, win-ps51, smtp-email)
 ├── skills/                                # 4 gói SKILL.md (Triage + Goldfish, Build, Verify, Retro)
 ├── scripts/                               # agent-toolkit.ps1 (fallback), session-hook.ps1, sync-adapters.ps1
 ├── templates/                             # Khung chuẩn 5 ngăn .ai-memory/
