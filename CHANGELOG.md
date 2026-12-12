@@ -2,6 +2,10 @@
 
 All notable changes to **Socratic Agent Kit** are documented here.
 
+## [2.1.1] - 2026-12-12
+
+- **Windows + Node.js 20 test runner fix:** Switched `npm test` from `node --test test/*.test.mjs` to `node --test` so `cmd.exe` + Node 20 (which lacks native CLI glob expansion) discovers all test files identically across Windows, macOS, and Linux (Node 20/22/24).
+
 ## [2.1.0] - 2026-12-12
 
 ### Security & Reliability Hardening

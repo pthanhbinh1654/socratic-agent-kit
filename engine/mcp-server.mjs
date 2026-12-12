@@ -12,7 +12,7 @@ import { handleSocraticOps } from "./tools/toolkit.mjs";
 const MASTER_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 export function createMcpServer(defaultCwd = process.cwd()) {
-  const server = new McpStdioServer({ name: "socratic-agent-kit", version: "2.1.0" });
+  const server = new McpStdioServer({ name: "socratic-agent-kit", version: "2.1.1" });
 
   // Fixed registration order preserves KV-cache prefix alignment across turns
   server.registerTool(

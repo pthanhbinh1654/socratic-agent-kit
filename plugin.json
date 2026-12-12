@@ -1,7 +1,7 @@
 {
   "name": "socratic-agent-kit",
   "displayName": "Socratic Agent Kit",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "description": "Self-adaptive Master Prompt OS and zero-dependency local MCP engine (batched search, atomic multi-file edits, symbol outlines, parallel checks, adaptive memory, and cleanroom/pre-push gates).",
   "logo": "assets/logo.svg",
   "author": {
