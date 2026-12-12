@@ -19,7 +19,6 @@ export const EXCLUDED_DIRS = new Set([
   ".turbo",
   ".venv",
   "venv",
-  "env",
   "__pycache__",
   "coverage",
   ".nyc_output",
@@ -164,6 +163,13 @@ export function globToRegex(globPattern) {
   return new RegExp(`^(?:${parts.join("|")})$`, "i");
 }
 
+function isPythonVenvEnvDir(dirPath, name) {
+  if (name !== "env") return false;
+  return fs.existsSync(path.join(dirPath, "pyvenv.cfg"))
+    || fs.existsSync(path.join(dirPath, "Scripts", "activate"))
+    || fs.existsSync(path.join(dirPath, "bin", "activate"));
+}
+
 /**
  * Directory-pruning recursive workspace walk (never descends into node_modules/.git/venv).
  */
@@ -202,7 +208,7 @@ export function walkWorkspace(root, opts = {}) {
       if (ent.isSymbolicLink()) continue;
 
       if (ent.isDirectory()) {
-        if (ignoreDirs.has(ent.name) && !includeDotDirs.has(ent.name)) {
+        if ((ignoreDirs.has(ent.name) || isPythonVenvEnvDir(full, ent.name)) && !includeDotDirs.has(ent.name)) {
           continue;
         }
         stack.push(full);

@@ -1,42 +1,62 @@
 # Socratic Agent Kit (`socratic-agent-kit`)
 *Personal Master Prompt OS v2.0 — Hệ điều hành tư duy thích nghi & động cơ MCP/CLI không phụ thuộc*
 
-Hệ điều hành phối hợp AI Agent theo mô hình **Giảng viên định hướng — Kỹ sư Agent tự thích nghi**, kết hợp **quy trình tư duy Socratic + kiểm chứng Red-Team** với **động cơ MCP Node.js thuần (0 dependency)** tăng tốc đọc, tìm kiếm, sửa nhiều file và chạy kiểm tra song song.
-- **Đa nền tảng thật sự (Windows / macOS / Linux):** Chạy qua Node.js >= 20 (`engine/`) hoặc cài 1 chạm như plugin gốc của **Antigravity (App, IDE, `agy` CLI)**; đồng thời vẫn giữ bộ script PowerShell dự phòng và bản 1-file cho Web Chat.
-- **Thích nghi mọi đề tài tương lai:** Tự nghiên cứu bản chất qua **6 Trục Socratic** lưu vào `.ai-memory/04-DOMAIN-RULES.md`, phản biện thiết kế với **Goldfish Subagent ngữ cảnh trắng** trước khi code, và khóa chất lượng qua **5 Cổng nghiệm thu**.
+Hệ điều hành phối hợp AI Agent theo mô hình **Giảng viên định hướng — Kỹ sư Agent tự thích nghi**, kết hợp **Spec-Driven Development + kiểm chứng Red-Team** với **động cơ MCP Node.js thuần (0 dependency)** tăng tốc đọc, tìm kiếm, sửa nhiều file và chạy kiểm tra song song.
+- **Đa nền tảng thật sự (Windows / macOS / Linux):** Chạy qua Node.js >= 20 (`engine/`) hoặc cài 1 chạm như plugin gốc của **Antigravity (App, IDE, `agy` CLI)**; giữ sẵn PowerShell fallback (`scripts/`) và bản 1-file cho Web Chat.
+- **Thích nghi & Chống quên ở phiên dài:** Tự sinh luật riêng qua **6 Trục Socratic** vào `.ai-memory/04-DOMAIN-RULES.md`, phản biện **Goldfish** trước khi code, tự tái neo trí nhớ qua hook `PreInvocation` và tra cứu ngược tức thì bằng `socratic_ops(recall)`.
 
 ---
 
-## Ba Cách Dùng Chuẩn (Chọn 1 Cách Phù Hợp Nhất)
+## Ba Cách Cài Đặt & Khởi Chạy
 
 ### Cách 1: Cài làm Plugin gốc của Antigravity (Khuyên dùng — Bật MCP tốc độ cao toàn máy)
-Cài 1 lần trên Windows / macOS / Linux (yêu cầu Node.js >= 20):
-
 ```bash
 agy plugin install https://github.com/pthanhbinh1654/socratic-agent-kit
 ```
-
-Plugin tự nạp 6 MCP tool (`batch_search`, `apply_edits`, `quick_outline`, `read_slices`, `run_checks`, `socratic_ops` kèm tra cứu `recall`), 2 hook (`SessionStart` < 50ms & `PreInvocation` chống quên), 4 skill `master-*` và bộ luật định tuyến [`rules/AGENTS.md`](./rules/AGENTS.md).
+Tự nạp 6 MCP tool (`batch_search`, `apply_edits`, `quick_outline`, `read_slices`, `run_checks`, `socratic_ops`), 2 hook (`SessionStart` < 50ms & `PreInvocation` chống quên), 4 skill `master-*` và bộ luật [`rules/AGENTS.md`](./rules/AGENTS.md).
 
 ### Cách 2: Đặt vào từng dự án dưới dạng thư mục ẩn `.master`
-Đứng tại thư mục gốc của bất kỳ dự án nào, clone vào `.master`:
-
 ```bash
 git clone https://github.com/pthanhbinh1654/socratic-agent-kit.git .master
 ```
-
-Sau đó mở công cụ AI bất kỳ (Antigravity, Claude Code, Cursor, Codex, Windsurf) và nói 1 dòng:
-
+Mở công cụ AI bất kỳ (Antigravity, Claude Code, Cursor, Codex, Windsurf) và nói 1 dòng:
 > **`Đọc .master/MASTER.md và triển khai cho mình: [nêu ý tưởng / hoặc: khảo sát dự án này]`**
 
-AI sẽ tự gọi `socratic_ops(bootstrap)` / `node .master/engine/cli.mjs bootstrap` để dựng `.ai-memory/` (5 ngăn `< 1.200 tokens`), bật `.antigravityignore`, gắn hook `SessionStart` đa nền tảng và **giấu sạch `.master/`, `.ai-memory/` trong `.git/info/exclude`**.
+AI tự chạy `socratic_ops(bootstrap)` / `node .master/engine/cli.mjs bootstrap` để dựng 5 ngăn `.ai-memory/` (`< 1.200 tokens`), bật `.antigravityignore`, gắn 2 hook `SessionStart` + `PreInvocation` và **giấu sạch `.master/`, `.ai-memory/` trong `.git/info/exclude`**.
 
 ### Cách 3: Dùng trên Trình duyệt Web (ChatGPT / Claude / Gemini Web)
 Kéo-thả hoặc dán duy nhất file [`dist/PORTABLE-WEB-MASTER.md`](./dist/PORTABLE-WEB-MASTER.md) vào đầu phiên chat.
 
 ---
 
-## Kiến Trúc & Tính Năng Động Cơ v2.0
+## Hướng Dẫn Sử Dụng Hàng Ngày
+
+### 1. Luồng Spec-Driven 4 Pha (`MASTER.md`)
+1. **Triage & Spec (`Skill 01`):** Khảo sát bằng `skeleton` / `quick_outline` → đào sâu **6 Trục Socratic** → sinh `.ai-memory/04-DOMAIN-RULES.md` + `02-CONTRACT.md` → **Goldfish Subagent ngữ cảnh trắng** phản biện trước khi code → dừng chờ bạn duyệt.
+2. **Thi công từng Slice (`Skill 02`):** Làm dứt điểm từng lát cắt dọc bằng `batch_search`, `read_slices`, `apply_edits` (kèm `verify`), `run_checks`; đụng cùng 1 lỗi quá 3 lần thì kích hoạt **Cầu dao 3-Strike**.
+3. **Nghiệm thu 5 Cổng (`Skill 03`):** Chạy `audit`, `cleanroom` (phòng sạch đường dẫn Unicode), Real E2E, Phép thử phản chứng, đối chiếu Spec-Drift và **Red-Team độc lập**.
+4. **Bàn giao & Tiến hóa (`Skill 04`):** Chạy cổng `pre-push` (`0 FAIL`, quét cả lịch sử `git log --all` & license copyleft) rồi chắt lọc bài học về `core/GLOBAL-LESSONS.md`.
+
+### 2. Chống Quên & Tra Cứu Ngược Trí Nhớ (`PreInvocation` + `recall`)
+- **Tự tái neo (`PreInvocation` hook):** Im lặng ở các lượt bình thường (`0` token thừa), chỉ tự bơm nhắc ngắn (`<= 750B`) khi: chạm mốc định kỳ **mỗi 12 lượt** (`periodic`), ngay **sau `/compact`** (`compacted`), khi **`.ai-memory/` vừa cập nhật** (`memory_updated`), hoặc khi prompt chạm từ khóa **push/verify/bàn giao** (`phase_gate`).
+- **Tra cứu ngược tức thì (`recall`):** Khi không chắc quy tắc nào trong `.master` hoặc `.ai-memory/`, gọi `socratic_ops(action: "recall", query: "...")` hoặc chạy CLI:
+  ```bash
+  node .master/engine/cli.mjs recall --project .                  # Xem Bảng Tọa Độ Trí Nhớ
+  node .master/engine/cli.mjs recall --project . -q "pre-push"      # Tra chính xác đoạn luật khớp
+  ```
+
+### 3. Tận Dụng Actions Khi Dùng Google Antigravity ([`core/env/antigravity.md`](./core/env/antigravity.md))
+*(Chỉ kích hoạt khi chạy trên Antigravity App / `agy` CLI / IDE — không tốn token trên nền tảng khác)*
+- **AI chủ động gọi trực tiếp:** `research` subagent (Goldfish & Red-Team), `browser` subagent (Multi-Pass UI QA), `run_workflow` (quét song song nhiều file), `schedule`, `ask_question`, `generative_ui`.
+- **Slash Actions phía người dùng (AI nhắc đúng thời điểm):** `/plan /grill-me` (chốt Spec kèm `Orchestrator`), `/goal` (chạy dài tới khi verify xong), `/boost` (gỡ bug khó/3-Strike), `/swarm` (chia module tách file), `/btw` (hỏi phụ khi agent đang chạy), `/compact` (khi vượt `150k–250k` token), `/automation` (lịch quét định kỳ).
+
+### 4. Bộ 6 MCP Tool & Chế Độ `--cli` Cho Subagent
+- **`batch_search`** (`text`/`regex`/`symbol`/`glob`/`fuzzy`/read-only `git`, tối đa 20 truy vấn/lượt) · **`quick_outline`** / **`read_slices`** (trích symbol 15+ ngôn ngữ, cắt lát theo dòng/symbol) · **`apply_edits`** (sửa nguyên tử tối đa 50 file, giữ CRLF, tự vá lệch dòng `±50`, kèm `verify`) · **`run_checks`** (chạy song song 12 lệnh, gập log Head-Tail `<= 8.8 KB`) · **`socratic_ops`** (`bootstrap|shield|skeleton|digest|recall|audit|cleanroom|pre-push`).
+- Subagent hoặc swarm worker chưa gắn MCP dùng trực tiếp qua CLI: `node .master/engine/mcp-server.mjs --cli --help`.
+
+---
+
+## Cấu Trúc Kho Lưu Trữ & Lệnh Kiểm Chứng
 
 ```text
 .
@@ -47,8 +67,8 @@ Kéo-thả hoặc dán duy nhất file [`dist/PORTABLE-WEB-MASTER.md`](./dist/PO
 │   ├── cli.mjs                            # CLI 8 lệnh: bootstrap|shield|skeleton|digest|recall|audit|cleanroom|pre-push
 │   ├── session-start.mjs                  # Hook SessionStart (<50ms): Cold Snapshot & Warm Memory
 │   ├── pre-invocation.mjs                 # Hook PreInvocation: Tái neo trí nhớ định kỳ / sau compact / trước gate
-│   ├── protocol/mcp-stdio.mjs             # JSON-RPC 2.0 Stdio (hỗ trợ cả NDJSON & Content-Length)
-│   ├── lib/                               # output.mjs (<=8.8KB + spill), fs-safe.mjs, outliner.mjs (15+ ngôn ngữ)
+│   ├── protocol/mcp-stdio.mjs             # JSON-RPC 2.0 Stdio (NDJSON & Content-Length)
+│   ├── lib/                               # output.mjs (<=8.8KB + spill), fs-safe.mjs, outliner.mjs
 │   └── tools/                             # batch-search, apply-edits, read-slices, run-checks, recall, toolkit, toolkit-gates
 ├── core/                                  # PERSONAL-PROFILE.md (<=50L), GLOBAL-LESSONS.md (<=60L), env/ (antigravity, web-ui, win-ps51, smtp-email)
 ├── skills/                                # 4 gói SKILL.md (Triage + Goldfish, Build, Verify, Retro)
@@ -58,19 +78,12 @@ Kéo-thả hoặc dán duy nhất file [`dist/PORTABLE-WEB-MASTER.md`](./dist/PO
 └── dist/PORTABLE-WEB-MASTER.md            # Bản 1-file di động cho Web Chat AI
 ```
 
----
-
-## Kiểm Chứng, Kiểm Thử & Tiến Hoá Hệ Thống
-
 ```bash
-# Chạy toàn bộ bộ test tự động (0 dependency)
-npm test
-
-# Kiểm tra chuẩn Antigravity Plugin (chế độ nghiêm ngặt)
-agy plugin validate --strict .
-
-# Tự kiểm toán kỷ luật & quét bảo mật trên repo
-node engine/cli.mjs audit --project .
+npm test                                   # Chạy 14 test tự động (0 dependency)
+agy plugin validate --strict .             # Kiểm tra chuẩn Antigravity Plugin
+node engine/cli.mjs audit --project .      # Quét kỷ luật, secret & code-smell
+node engine/cli.mjs cleanroom --project . --test-command "npm test"
+node engine/cli.mjs pre-push --project .   # Cổng vệ sinh + lịch sử git + copyleft trước khi push
 ```
 
-- **Tiến hoá bài học (`-Evolve`):** Sau khi cập nhật `core/GLOBAL-LESSONS.md` hoặc `core/env/*.md`, chạy `powershell -NoProfile -ExecutionPolicy Bypass -File "./.master/scripts/sync-adapters.ps1" -Evolve` để kiểm tra trần dòng, trùng slug, rò secret và tự biên dịch lại `dist/PORTABLE-WEB-MASTER.md`.
+- **Tiến hóa bài học (`-Evolve`):** Chạy `powershell -NoProfile -ExecutionPolicy Bypass -File "./.master/scripts/sync-adapters.ps1" -Evolve` để kiểm trần dòng, trùng slug, rò secret và biên dịch lại [`dist/PORTABLE-WEB-MASTER.md`](./dist/PORTABLE-WEB-MASTER.md).

@@ -120,7 +120,12 @@ function Get-WorkspaceFilesSafe([string]$RootPath, [string[]]$IgnoreDirNames, [s
             $di = New-Object System.IO.DirectoryInfo($dir)
             foreach ($sub in $di.GetDirectories()) {
                 if ($sub.Attributes -band [System.IO.FileAttributes]::ReparsePoint) { continue }
-                if (-not $ignoreSet.Contains($sub.Name)) { $stack.Push($sub.FullName) }
+                $isPyEnv = ($sub.Name -ieq 'env') -and (
+                    (Test-Path -LiteralPath (Join-Path $sub.FullName 'pyvenv.cfg')) -or
+                    (Test-Path -LiteralPath (Join-Path $sub.FullName 'Scripts\activate')) -or
+                    (Test-Path -LiteralPath (Join-Path $sub.FullName 'bin\activate'))
+                )
+                if ((-not $ignoreSet.Contains($sub.Name)) -and (-not $isPyEnv)) { $stack.Push($sub.FullName) }
             }
             foreach ($fi in $di.GetFiles()) {
                 [void]$results.Add($fi)
@@ -135,7 +140,7 @@ function Get-WorkspaceFilesSafe([string]$RootPath, [string[]]$IgnoreDirNames, [s
 $DefaultIgnoreDirNames = @(
     '.git', '.master', '.prompt-kit', '.ai-memory', '.agents',
     'node_modules', 'vendor', 'target', 'dist', 'build', 'out',
-    '.next', '.nuxt', '.output', '.turbo', '.venv', 'venv', 'env',
+    '.next', '.nuxt', '.output', '.turbo', '.venv', 'venv',
     '__pycache__', 'coverage', '.nyc_output', '.cache', 'logs', 'tmp', 'temp', 'legacy'
 )
 
