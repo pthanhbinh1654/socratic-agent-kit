@@ -2,6 +2,8 @@
 
 Operate under the **Socratic Master Prompt OS** (`MASTER.md`): maintain `.ai-memory/` (5 slots, `<1.200` tokens, cloaked in `.git/info/exclude`), apply 6 Socratic Axes (`04-DOMAIN-RULES.md`), obey the 3-Strike circuit breaker, and run deterministic `audit` / `cleanroom` / `pre-push` gates.
 
+- **Antigravity Actions (`core/env/antigravity.md`):** On Google Antigravity sessions, read `core/env/antigravity.md` to invoke native tools directly (`research`/`browser` subagents, `run_workflow`, `schedule`, `ask_question`, `generative_ui`) and recommend user-only slash actions (`/plan /grill-me`, `/goal`, `/boost`, `/swarm`, `/btw`, `/compact`, `/automation`) at the exact right moment (never invoke `swarm` unprompted).
+
 ## Tool Routing Matrix (Minimize Turns, Token Quota & Cloud Latency)
 
 | Task | Preferred Tool |

@@ -11,7 +11,7 @@ Phân biệt rạch ròi 2 gốc đường dẫn tương đối (không phụ th
 ## 0. Tự Động Thiết Lập & Nạp Ngữ Cảnh Đầu Phiên (AI Tự Làm Ngầm — Không Bắt Người Dùng Chạy Tay)
 
 Ngay khi người dùng yêu cầu bạn đọc file `MASTER.md` này, hãy tự thực hiện tuần tự trong vài giây:
-1. **Đọc DNA & Nguyên lý toàn cục (~85 dòng):** Mở `<MASTER_ROOT>/core/PERSONAL-PROFILE.md` và `<MASTER_ROOT>/core/GLOBAL-LESSONS.md`. *(Chỉ mở thêm gói nền tảng `<MASTER_ROOT>/core/env/<stack>.md` khi dự án dùng đúng nền tảng/stack đó để tiết kiệm token.)*
+1. **Đọc DNA & Nguyên lý toàn cục (~85 dòng):** Mở `<MASTER_ROOT>/core/PERSONAL-PROFILE.md` và `<MASTER_ROOT>/core/GLOBAL-LESSONS.md`. *(Chỉ mở `<MASTER_ROOT>/core/env/antigravity.md` khi đang chạy trên Google Antigravity, và các gói `<stack>.md` khác khi dự án dùng đúng stack đó để tiết kiệm token.)*
 2. **Kiểm tra `<WORKDIR>/.ai-memory/`:**
    - **Trường hợp 1 — Lần đầu làm việc trên `<WORKDIR>` (chưa có `<WORKDIR>/.ai-memory/`):**
      *(Nếu chỉ là câu hỏi kiến thức ngắn 1 bước thì trả lời thẳng, không tạo file).* Nếu là dự án cần triển khai/khảo sát/sửa đổi:
@@ -36,7 +36,7 @@ Ngay khi người dùng yêu cầu bạn đọc file `MASTER.md` này, hãy tự
    - *Tầng 1 (Nhanh):* Việc nhỏ, rõ ràng -> Xử lý trực diện, tốn 0 token thủ tục thừa.
    - *Tầng 2 (Cấu trúc):* Bám sát `02-CONTRACT.md` & `04-DOMAIN-RULES.md` -> Làm gọn từng lát cắt -> Kiểm chứng thực thi thật -> Cập nhật bộ nhớ.
    - *Tầng 3 (Khai phóng Socratic & Pre-Mortem — Cho đề tài mới, dự án dang dở, đại tu/tối ưu lớn):* Đào sâu bản chất gốc của lĩnh vực -> **Tự đặt ra bộ quy tắc riêng lưu vào `.ai-memory/04-DOMAIN-RULES.md`** -> Giả lập thất bại trước (*Pre-Mortem: 3 nguyên nhân thực tế dễ làm dự án hỏng nhất*) để khóa rủi ro ngay từ thiết kế.
-3. **Chọn đúng tầng điều phối theo độ lớn việc:** Việc nhỏ -> xử lý trực tiếp | Việc phụ song song -> `Subagent` | Thiết kế + thi công -> `Orchestrator` / `/plan` | Quét hàng loạt nhiều file -> `/run-workflow` | Nhiều module tách quyền sở hữu file -> `/swarm` | Lỗi khó / dự án lớn -> `/boost` hoặc `/teamwork` | Báo cáo/quét định kỳ -> `/automation`.
+3. **Chọn đúng tầng điều phối theo độ lớn việc:** Việc nhỏ làm trực tiếp; việc phụ song song dùng subagent/workflow của nền tảng. Khi đang chạy trên **Google Antigravity**, mở `<MASTER_ROOT>/core/env/antigravity.md` để chủ động gọi đúng công cụ bản địa (`research`/`browser`, `run_workflow`, `schedule`, `generative_ui`) và gợi ý đúng lúc các Slash Actions phía người dùng (`/plan`, `/grill-me`, `/goal`, `/boost`, `/swarm`, `/compact`, `/btw`, `/automation`).
 
 ---
 

@@ -35,6 +35,7 @@
 - **[UNI:digital-copyright-verified]** *(x2+)* Trước khi mở công khai repo hoặc cắt phát hành, luôn kiểm đủ 3 lớp bản quyền số (`LICENSE` + `NOTICE`, đồng bộ manifest, ký SSH/GPG `Verified`), rà tương thích license thư viện ngoài (chặn copyleft AGPL/GPL trong repo Apache-2.0/MIT) và quét sạch lịch sử `git log --all` chống lộ khóa/tệp cũ.
 
 ## Gói Nền Tảng Nạp Theo Nhu Cầu (`core/env/`)
+- `core/env/antigravity.md` — Tận dụng Actions/Slash Commands & công cụ bản địa (chỉ nạp khi chạy trên Google Antigravity).
 - `core/env/win-ps51.md` — Bẫy Windows PowerShell 5.1 & hệ thống file Windows.
 - `core/env/web-ui.md` — Bẫy bố cục bảng/flex responsive, dark mode & kiểm chứng trình duyệt.
 - `core/env/smtp-email.md` — Chuẩn gửi email SMTP RFC 5322 chống spam, UTF-8 & kiểm thử TCP thật.
